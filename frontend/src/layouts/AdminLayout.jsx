@@ -30,7 +30,8 @@ export function AdminLayout() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                navigate("/login");
+                // TODO: 서버 로그아웃이 성공하면 로그인 화면으로 이동한다.
+                navigate("/admin/login");
               }}
             >
               <button>로그아웃</button>
@@ -39,6 +40,7 @@ export function AdminLayout() {
         </div>
       </header>
       <div className="desk">
+        {/* TODO: 서버에서 받은 관리자 권한으로 메뉴를 구분한다. */}
         <aside data-master="true">
           <b>운영 관리</b>
           <nav id="tabs">

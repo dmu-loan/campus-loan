@@ -93,7 +93,7 @@ export const router = createBrowserRouter([
           { path: "contact", Component: ContactPage },
         ],
       },
-      { path: "login", Component: LoginPage },
+      { path: "admin/login", Component: LoginPage },
       {
         path: "admin",
         Component: AdminLayout,

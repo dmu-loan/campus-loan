@@ -9,7 +9,7 @@ npm run dev
 ```
 
 - 학생 홈 `/`에서 물품 조회, 상세, 신청 내용 확인까지 진행할 수 있습니다. 신청서 바로가기는 `/apply/`입니다.
-- 관리자 `/admin/`에서 대시보드, 주간 집계, 신청·대여 목록, 재고, 통계, 운영 설정과 이력을 조회합니다. 로그인 화면은 `/login/`입니다.
+- 관리자 `/admin/`에서 대시보드, 주간 집계, 신청·대여 목록, 재고, 통계, 운영 설정과 이력을 조회합니다. 로그인 화면은 `/admin/login/`입니다.
 - 4단계까지의 화면은 예시 데이터를 사용합니다. 실제 로그인, 접수, 승인·반납 및 서버 저장은 이후 연동 범위입니다.
 - `npm run lint`, `npm test`, `npm run build`로 검사합니다.
 
@@ -34,7 +34,7 @@ src/
 | --- | --- |
 | 학생 홈·대여 신청 | `/`, `/apply` |
 | 이용 안내·운영 시간·당직자 연락 | `/guide`, `/hours`, `/contact` |
-| 관리자 로그인·대시보드 | `/login`, `/admin` |
+| 관리자 로그인·대시보드 | `/admin/login`, `/admin` |
 | 신청·대여·재고·학생 | `/admin/requests`, `/admin/loans`, `/admin/stock`, `/admin/people` |
 | 통계·운영 설정·임원·이력 | `/admin/stats`, `/admin/settings`, `/admin/staff`, `/admin/audit` |
 

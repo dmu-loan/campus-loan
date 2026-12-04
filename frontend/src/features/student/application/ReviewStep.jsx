@@ -1,3 +1,5 @@
+import { dueDayLabel } from "./dueDayLabel";
+
 export function ReviewStep({ item, form, image, arrow, onEdit, advance }) {
   const due = item.due.slice(11, 16).split(":").map(Number);
   return (
@@ -11,7 +13,7 @@ export function ReviewStep({ item, form, image, arrow, onEdit, advance }) {
         <div>
           <b>반납 기한</b>
           <strong>
-            {item.next_day ? "내일 " : "오늘 "}
+            {dueDayLabel(item.due)}{" "}
             {due[0]}시{due[1] ? " " + due[1] + "분" : ""}까지
           </strong>
           <small>{item.due.replace("T", " ")}까지 반납 예정입니다.</small>
