@@ -1,12 +1,11 @@
+import { pages } from "../features/admin/navigation";
+import { apiClient } from "../lib/apiClient";
 import {
   createBrowserRouter,
-  Navigate,
   Outlet,
   ScrollRestoration,
   Link,
-  useLocation,
 } from "react-router-dom";
-import { AdminLayout } from "../layouts/AdminLayout";
 import { StudentLayout } from "../layouts/StudentLayout";
 import { StudentHome } from "../features/student/catalog/StudentHome";
 import { ApplicationPage } from "../features/student/application/ApplicationPage";
@@ -14,29 +13,8 @@ import { GuidePage } from "../features/student/guide/GuidePage";
 import { ContactPage } from "../features/student/guide/ContactPage";
 import { HoursPage } from "../features/student/guide/HoursPage";
 import { LoginPage } from "../features/auth/LoginPage";
-import { pages, adminPath } from "../features/admin/navigation";
-import { DashboardPage } from "../features/admin/dashboard/DashboardPage";
-import { RequestsPage } from "../features/admin/requests/RequestsPage";
-import { LoansPage } from "../features/admin/loans/LoansPage";
-import { StockPage } from "../features/admin/inventory/StockPage";
-import { BorrowersPage } from "../features/admin/borrowers/BorrowersPage";
-import { StatsPage } from "../features/admin/statistics/StatsPage";
-import { SettingsPage } from "../features/admin/operations/SettingsPage";
-import { StaffPage } from "../features/admin/operations/StaffPage";
-import { AuditPage } from "../features/admin/operations/AuditPage";
 
 function Root() {
-  const { pathname, hash, search } = useLocation();
-  const oldPage = hash.slice(1);
-  let target;
-  if (/^\/admin\/?$/.test(pathname) && Object.hasOwn(pages, oldPage))
-    target = adminPath(oldPage);
-  if (
-    ["/", "/apply", "/apply/"].includes(pathname) &&
-    ["home", "apply", "guide", "hours", "contact"].includes(oldPage)
-  )
-    target = oldPage === "home" ? "/" : "/" + oldPage;
-  if (target) return <Navigate replace to={target + search} />;
   return (
     <>
       <Outlet />
@@ -46,9 +24,7 @@ function Root() {
 }
 function loadExample(file) {
   return async ({ request }) => {
-    const response = await fetch(file, { signal: request.signal });
-    if (!response.ok) throw new Error("예시 데이터를 불러오지 못했습니다.");
-    return response.json();
+    return apiClient(file, { signal: request.signal });
   };
 }
 function LoadError() {
@@ -67,15 +43,41 @@ function NotFound() {
   );
 }
 const adminPages = {
-  overview: DashboardPage,
-  requests: RequestsPage,
-  loans: LoansPage,
-  stock: StockPage,
-  people: BorrowersPage,
-  stats: StatsPage,
-  settings: SettingsPage,
-  staff: StaffPage,
-  audit: AuditPage,
+  overview: async () => ({
+    Component: (await import("../features/admin/dashboard/DashboardPage"))
+      .DashboardPage,
+  }),
+  requests: async () => ({
+    Component: (await import("../features/admin/requests/RequestsPage"))
+      .RequestsPage,
+  }),
+  loans: async () => ({
+    Component: (await import("../features/admin/loans/LoansPage")).LoansPage,
+  }),
+  stock: async () => ({
+    Component: (await import("../features/admin/inventory/StockPage"))
+      .StockPage,
+  }),
+  people: async () => ({
+    Component: (await import("../features/admin/borrowers/BorrowersPage"))
+      .BorrowersPage,
+  }),
+  stats: async () => ({
+    Component: (await import("../features/admin/statistics/StatsPage"))
+      .StatsPage,
+  }),
+  settings: async () => ({
+    Component: (await import("../features/admin/operations/SettingsPage"))
+      .SettingsPage,
+  }),
+  staff: async () => ({
+    Component: (await import("../features/admin/operations/StaffPage"))
+      .StaffPage,
+  }),
+  audit: async () => ({
+    Component: (await import("../features/admin/operations/AuditPage"))
+      .AuditPage,
+  }),
 };
 export const router = createBrowserRouter([
   {
@@ -83,7 +85,7 @@ export const router = createBrowserRouter([
     children: [
       {
         Component: StudentLayout,
-        loader: loadExample("/student-data.json"),
+        loader: loadExample("/__mocks/student.json"),
         ErrorBoundary: LoadError,
         children: [
           { index: true, Component: StudentHome },
@@ -96,12 +98,14 @@ export const router = createBrowserRouter([
       { path: "admin/login", Component: LoginPage },
       {
         path: "admin",
-        Component: AdminLayout,
-        loader: loadExample("/sample-data.json"),
+        lazy: async () => ({
+          Component: (await import("../layouts/AdminLayout")).AdminLayout,
+        }),
+        loader: loadExample("/__mocks/admin.json"),
         ErrorBoundary: LoadError,
-        children: Object.entries(adminPages).map(([key, Component]) => ({
+        children: Object.entries(adminPages).map(([key, lazy]) => ({
           ...(key === "overview" ? { index: true } : { path: key }),
-          Component,
+          lazy,
           handle: { title: pages[key] },
         })),
       },

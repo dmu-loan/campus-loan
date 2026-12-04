@@ -34,6 +34,7 @@ export function ApplicationPage() {
     const { name, value } = e.target;
     setForm((old) => ({
       ...old,
+      consentAt: null,
       ...(name === "faculty" ? { department: "" } : {}),
       [name]: value,
     }));
@@ -150,6 +151,12 @@ export function ApplicationPage() {
             form={form}
             image={image}
             arrow={arrow}
+            onConsentChange={(checked) =>
+              setForm((old) => ({
+                ...old,
+                consentAt: checked ? new Date().toISOString() : null,
+              }))
+            }
             onEdit={() => move(2)}
             advance={advance}
           />

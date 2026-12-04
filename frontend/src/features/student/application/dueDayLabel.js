@@ -1,6 +1,9 @@
 // 서버의 반납 기한은 캠퍼스 현지 시각(Asia/Seoul)이다.
 const koreanDate = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
 });
 
 export function dueDayLabel(due, now = new Date()) {

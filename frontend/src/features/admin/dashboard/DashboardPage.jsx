@@ -52,7 +52,7 @@ export function DashboardPage() {
           label="최다 대여 물품"
           value={
             most?.count
-              ? most.title + " · " + most.count + "건"
+              ? most.name + " · " + most.count + "건"
               : "대여 기록 없음"
           }
         />
@@ -67,7 +67,7 @@ export function DashboardPage() {
         <details>
           <summary>물품별 승인 건수</summary>
           {week.items.map((i, n) => (
-            <Pair key={n} label={i.title} value={i.count + "건"} />
+            <Pair key={n} label={i.name} value={i.count + "건"} />
           ))}
         </details>
       </section>

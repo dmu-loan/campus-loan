@@ -9,15 +9,15 @@ export function StockPage() {
       {home.items.map((i) => (
         <Record
           key={i.id}
-          title={i.title}
+          title={i.name}
           info={`전체 ${i.total}개 · 대여 가능 ${i.available}개 · 대여 중 ${i.rented}개 · 사용 불가 ${i.total - i.available - i.rented}개`}
         >
           <button
             onClick={() =>
               setDetail({
-                title: i.title,
+                title: i.name,
                 rows: data.units
-                  .filter((u) => u.item_id === i.id)
+                  .filter((u) => u.itemId === i.id)
                   .map((u) => [
                     u.code,
                     {

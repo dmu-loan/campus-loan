@@ -35,7 +35,7 @@ export function StudentHome() {
             >
               <ItemImage item={item} />
               <span>
-                {item.title}
+                {item.name}
                 <small>{`총 ${item.total}개 · 대여 중 ${item.rented}개`}</small>
               </span>
               <span className="num">

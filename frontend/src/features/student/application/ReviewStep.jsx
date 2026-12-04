@@ -1,6 +1,14 @@
 import { dueDayLabel } from "./dueDayLabel";
 
-export function ReviewStep({ item, form, image, arrow, onEdit, advance }) {
+export function ReviewStep({
+  item,
+  form,
+  image,
+  arrow,
+  onConsentChange,
+  onEdit,
+  advance,
+}) {
   const due = item.due.slice(11, 16).split(":").map(Number);
   return (
     <>
@@ -13,8 +21,8 @@ export function ReviewStep({ item, form, image, arrow, onEdit, advance }) {
         <div>
           <b>반납 기한</b>
           <strong>
-            {dueDayLabel(item.due)}{" "}
-            {due[0]}시{due[1] ? " " + due[1] + "분" : ""}까지
+            {dueDayLabel(item.due)} {due[0]}시
+            {due[1] ? " " + due[1] + "분" : ""}까지
           </strong>
           <small>{item.due.replace("T", " ")}까지 반납 예정입니다.</small>
         </div>
@@ -30,7 +38,7 @@ export function ReviewStep({ item, form, image, arrow, onEdit, advance }) {
           ["학번", form.studentNo],
           ["전화번호", form.phone],
           ["이름", form.name],
-          ["신청 물품", item.title],
+          ["신청 물품", item.name],
         ].map(([k, v]) => (
           <div className="pair" key={k}>
             <span>{k}</span>
@@ -47,7 +55,13 @@ export function ReviewStep({ item, form, image, arrow, onEdit, advance }) {
             신청이 제한됩니다.
           </p>
           <label className="check">
-            <input type="checkbox" name="consent" required />
+            <input
+              type="checkbox"
+              name="consent"
+              required
+              checked={Boolean(form.consentAt)}
+              onChange={(e) => onConsentChange(e.target.checked)}
+            />
             개인정보 수집·이용에 동의합니다 (필수)
           </label>
         </div>

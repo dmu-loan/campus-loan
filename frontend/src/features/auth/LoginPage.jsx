@@ -19,7 +19,6 @@ export function LoginPage() {
               setAttempted(true);
             }}
           >
-            <input type="hidden" name="_csrf" value="" />
             <label>
               아이디
               <input

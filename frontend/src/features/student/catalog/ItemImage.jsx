@@ -1,5 +1,6 @@
-import { icons } from "./items";
+import { iconsByName } from "./items";
 export function ItemImage({ item }) {
+  const icon = Object.hasOwn(iconsByName, item.name) && iconsByName[item.name];
   return item.photo ? (
     <img
       className="catalog-photo"
@@ -8,11 +9,11 @@ export function ItemImage({ item }) {
         "/api/items/" + item.id + "/photo?v=" + encodeURIComponent(item.photo)
       }
     />
-  ) : icons[item.id - 1] ? (
-    <img src={"/img/" + icons[item.id - 1] + ".svg"} alt="" />
+  ) : icon ? (
+    <img src={"/img/" + icon + ".svg"} alt="" />
   ) : (
     <span className="item-initial" aria-hidden="true">
-      {item.title.slice(0, 1)}
+      {item.name.slice(0, 1)}
     </span>
   );
 }

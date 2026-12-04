@@ -13,11 +13,11 @@ export function BorrowersPage() {
       <SearchBox query={query} setQuery={setQuery} />
       {data.borrowers.filter(matches).map((b) => (
         <Record
-          key={b.student_no}
-          title={b.name + " · " + b.student_no}
+          key={b.studentNo}
+          title={b.name + " · " + b.studentNo}
           info={
             "누적 지각 " +
-            b.late_count +
+            b.lateCount +
             "회 · " +
             (b.suspended ? "정지" : "신청 가능")
           }

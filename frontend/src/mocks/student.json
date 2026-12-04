@@ -9,8 +9,8 @@
   "items": [
     {
       "id": 1,
-      "title": "축구공",
-      "next_day": false,
+      "name": "축구공",
+      "returnPolicy": "SAME_DAY",
       "total": 5,
       "rented": 2,
       "available": 3,
@@ -18,8 +18,8 @@
     },
     {
       "id": 2,
-      "title": "농구공",
-      "next_day": false,
+      "name": "농구공",
+      "returnPolicy": "SAME_DAY",
       "total": 4,
       "rented": 1,
       "available": 3,
@@ -27,8 +27,8 @@
     },
     {
       "id": 3,
-      "title": "피구공",
-      "next_day": false,
+      "name": "피구공",
+      "returnPolicy": "SAME_DAY",
       "total": 2,
       "rented": 0,
       "available": 2,
@@ -36,8 +36,8 @@
     },
     {
       "id": 4,
-      "title": "우산",
-      "next_day": true,
+      "name": "우산",
+      "returnPolicy": "NEXT_BUSINESS_DAY",
       "total": 10,
       "rented": 3,
       "available": 7,
@@ -45,8 +45,8 @@
     },
     {
       "id": 5,
-      "title": "보조배터리 C-type",
-      "next_day": false,
+      "name": "보조배터리 C-type",
+      "returnPolicy": "SAME_DAY",
       "total": 6,
       "rented": 2,
       "available": 4,
@@ -54,8 +54,8 @@
     },
     {
       "id": 6,
-      "title": "보조배터리 8pin",
-      "next_day": false,
+      "name": "보조배터리 8pin",
+      "returnPolicy": "SAME_DAY",
       "total": 6,
       "rented": 1,
       "available": 5,
@@ -63,8 +63,8 @@
     },
     {
       "id": 7,
-      "title": "야구 글러브 + 야구공",
-      "next_day": false,
+      "name": "야구 글러브 + 야구공",
+      "returnPolicy": "SAME_DAY",
       "total": 4,
       "rented": 1,
       "available": 3,
@@ -72,8 +72,8 @@
     },
     {
       "id": 8,
-      "title": "배드민턴 라켓 + 셔틀콕",
-      "next_day": false,
+      "name": "배드민턴 라켓 + 셔틀콕",
+      "returnPolicy": "SAME_DAY",
       "total": 4,
       "rented": 0,
       "available": 4,

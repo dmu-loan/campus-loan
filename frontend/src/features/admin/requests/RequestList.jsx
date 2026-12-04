@@ -6,8 +6,8 @@ export function RequestList({ list, open }) {
     list.map((r) => (
       <Record
         key={r.id}
-        title={r.title + " · " + r.name}
-        info={r.student_no + " · " + fmt(r.created)}
+        title={r.itemName + " · " + r.name}
+        info={r.studentNo + " · " + fmt(r.created)}
       >
         <button onClick={() => open(r)}>신청 상세</button>
       </Record>

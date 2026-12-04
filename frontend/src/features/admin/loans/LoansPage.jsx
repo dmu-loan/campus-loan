@@ -44,7 +44,7 @@ export function LoansPage() {
       {loans.map((l) => (
         <Record
           key={l.id}
-          title={l.title + " · " + l.name}
+          title={l.itemName + " · " + l.name}
           info={loanStatus(l) + " · " + l.codes + " · 반납 기한 " + fmt(l.due)}
         >
           <button
@@ -53,9 +53,9 @@ export function LoansPage() {
                 title: "대여 #" + l.id,
                 rows: [
                   ["상태", loanStatus(l)],
-                  ["물품", l.title],
+                  ["물품", l.itemName],
                   ["고유번호", l.codes],
-                  ["학생", l.name + " · " + l.student_no],
+                  ["학생", l.name + " · " + l.studentNo],
                   ["전화번호", l.phone],
                   ["담당 임원", l.officer],
                   ["비고", l.memo || "—"],

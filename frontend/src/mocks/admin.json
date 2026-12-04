@@ -10,8 +10,8 @@
     "items": [
       {
         "id": 1,
-        "title": "축구공",
-        "next_day": false,
+        "name": "축구공",
+        "returnPolicy": "SAME_DAY",
         "total": 5,
         "rented": 2,
         "available": 3,
@@ -19,8 +19,8 @@
       },
       {
         "id": 2,
-        "title": "농구공",
-        "next_day": false,
+        "name": "농구공",
+        "returnPolicy": "SAME_DAY",
         "total": 4,
         "rented": 1,
         "available": 3,
@@ -28,8 +28,8 @@
       },
       {
         "id": 3,
-        "title": "피구공",
-        "next_day": false,
+        "name": "피구공",
+        "returnPolicy": "SAME_DAY",
         "total": 2,
         "rented": 0,
         "available": 2,
@@ -37,8 +37,8 @@
       },
       {
         "id": 4,
-        "title": "우산",
-        "next_day": true,
+        "name": "우산",
+        "returnPolicy": "NEXT_BUSINESS_DAY",
         "total": 10,
         "rented": 3,
         "available": 7,
@@ -46,8 +46,8 @@
       },
       {
         "id": 5,
-        "title": "보조배터리 C-type",
-        "next_day": false,
+        "name": "보조배터리 C-type",
+        "returnPolicy": "SAME_DAY",
         "total": 6,
         "rented": 2,
         "available": 4,
@@ -55,8 +55,8 @@
       },
       {
         "id": 6,
-        "title": "보조배터리 8pin",
-        "next_day": false,
+        "name": "보조배터리 8pin",
+        "returnPolicy": "SAME_DAY",
         "total": 6,
         "rented": 1,
         "available": 5,
@@ -64,8 +64,8 @@
       },
       {
         "id": 7,
-        "title": "야구 글러브 + 야구공",
-        "next_day": false,
+        "name": "야구 글러브 + 야구공",
+        "returnPolicy": "SAME_DAY",
         "total": 4,
         "rented": 1,
         "available": 3,
@@ -73,8 +73,8 @@
       },
       {
         "id": 8,
-        "title": "배드민턴 라켓 + 셔틀콕",
-        "next_day": false,
+        "name": "배드민턴 라켓 + 셔틀콕",
+        "returnPolicy": "SAME_DAY",
         "total": 4,
         "rented": 0,
         "available": 4,
@@ -99,25 +99,25 @@
   "requests": [
     {
       "id": 1,
-      "student_no": "20260001",
+      "studentNo": "20260001",
       "name": "가상학생 A",
       "phone": "01000000000",
       "faculty": "컴퓨터공학부",
       "department": "웹응용소프트웨어공학과",
-      "title": "축구공",
-      "item_id": 1,
+      "itemName": "축구공",
+      "itemId": 1,
       "created": "2026-11-18T14:10",
       "state": "PENDING"
     },
     {
       "id": 2,
-      "student_no": "20260002",
+      "studentNo": "20260002",
       "name": "가상학생 B",
       "phone": "01000000000",
       "faculty": "컴퓨터공학부",
       "department": "웹응용소프트웨어공학과",
-      "title": "농구공",
-      "item_id": 2,
+      "itemName": "농구공",
+      "itemId": 2,
       "created": "2026-11-18T14:10",
       "state": "PENDING"
     }
@@ -125,207 +125,207 @@
   "loans": [
     {
       "id": 1,
-      "student_no": "20260011",
+      "studentNo": "20260011",
       "name": "가상학생 1",
       "phone": "01000000000",
-      "title": "축구공",
-      "item_id": 1,
+      "itemName": "축구공",
+      "itemId": 1,
       "officer": "담당 임원 A",
       "codes": "D-1",
       "issued": "2026-11-18T11:00",
       "due": "2026-11-18T17:00",
       "returned": null,
       "late": false,
-      "deposit_received": true,
-      "card_received": true,
-      "deposit_back": false,
-      "card_back": false,
+      "depositReceived": true,
+      "cardReceived": true,
+      "depositBack": false,
+      "cardBack": false,
       "memo": "",
-      "exception_reason": null
+      "exceptionReason": null
     },
     {
       "id": 2,
-      "student_no": "20260012",
+      "studentNo": "20260012",
       "name": "가상학생 2",
       "phone": "01000000000",
-      "title": "농구공",
-      "item_id": 2,
+      "itemName": "농구공",
+      "itemId": 2,
       "officer": "담당 임원 A",
       "codes": "C-1",
       "issued": "2026-11-18T11:00",
       "due": "2026-11-18T17:00",
       "returned": null,
       "late": false,
-      "deposit_received": true,
-      "card_received": true,
-      "deposit_back": false,
-      "card_back": false,
+      "depositReceived": true,
+      "cardReceived": true,
+      "depositBack": false,
+      "cardBack": false,
       "memo": "",
-      "exception_reason": null
+      "exceptionReason": null
     },
     {
       "id": 3,
-      "student_no": "20260013",
+      "studentNo": "20260013",
       "name": "가상학생 3",
       "phone": "01000000000",
-      "title": "피구공",
-      "item_id": 3,
+      "itemName": "피구공",
+      "itemId": 3,
       "officer": "담당 임원 A",
       "codes": "V-1",
       "issued": "2026-11-18T11:00",
       "due": "2026-11-18T17:00",
       "returned": "2026-11-18T13:00",
       "late": false,
-      "deposit_received": true,
-      "card_received": true,
-      "deposit_back": true,
-      "card_back": true,
+      "depositReceived": true,
+      "cardReceived": true,
+      "depositBack": true,
+      "cardBack": true,
       "memo": "",
-      "exception_reason": null
+      "exceptionReason": null
     }
   ],
   "units": [
     {
       "id": 11,
-      "item_id": 1,
+      "itemId": 1,
       "code": "1-1",
       "state": "AVAILABLE"
     },
     {
       "id": 12,
-      "item_id": 1,
+      "itemId": 1,
       "code": "1-2",
       "state": "AVAILABLE"
     },
     {
       "id": 13,
-      "item_id": 1,
+      "itemId": 1,
       "code": "1-3",
       "state": "AVAILABLE"
     },
     {
       "id": 21,
-      "item_id": 2,
+      "itemId": 2,
       "code": "2-1",
       "state": "AVAILABLE"
     },
     {
       "id": 22,
-      "item_id": 2,
+      "itemId": 2,
       "code": "2-2",
       "state": "AVAILABLE"
     },
     {
       "id": 23,
-      "item_id": 2,
+      "itemId": 2,
       "code": "2-3",
       "state": "AVAILABLE"
     },
     {
       "id": 31,
-      "item_id": 3,
+      "itemId": 3,
       "code": "3-1",
       "state": "AVAILABLE"
     },
     {
       "id": 32,
-      "item_id": 3,
+      "itemId": 3,
       "code": "3-2",
       "state": "AVAILABLE"
     },
     {
       "id": 33,
-      "item_id": 3,
+      "itemId": 3,
       "code": "3-3",
       "state": "AVAILABLE"
     },
     {
       "id": 41,
-      "item_id": 4,
+      "itemId": 4,
       "code": "4-1",
       "state": "AVAILABLE"
     },
     {
       "id": 42,
-      "item_id": 4,
+      "itemId": 4,
       "code": "4-2",
       "state": "AVAILABLE"
     },
     {
       "id": 43,
-      "item_id": 4,
+      "itemId": 4,
       "code": "4-3",
       "state": "AVAILABLE"
     },
     {
       "id": 51,
-      "item_id": 5,
+      "itemId": 5,
       "code": "5-1",
       "state": "AVAILABLE"
     },
     {
       "id": 52,
-      "item_id": 5,
+      "itemId": 5,
       "code": "5-2",
       "state": "AVAILABLE"
     },
     {
       "id": 53,
-      "item_id": 5,
+      "itemId": 5,
       "code": "5-3",
       "state": "AVAILABLE"
     },
     {
       "id": 61,
-      "item_id": 6,
+      "itemId": 6,
       "code": "6-1",
       "state": "AVAILABLE"
     },
     {
       "id": 62,
-      "item_id": 6,
+      "itemId": 6,
       "code": "6-2",
       "state": "AVAILABLE"
     },
     {
       "id": 63,
-      "item_id": 6,
+      "itemId": 6,
       "code": "6-3",
       "state": "AVAILABLE"
     },
     {
       "id": 71,
-      "item_id": 7,
+      "itemId": 7,
       "code": "7-1",
       "state": "AVAILABLE"
     },
     {
       "id": 72,
-      "item_id": 7,
+      "itemId": 7,
       "code": "7-2",
       "state": "AVAILABLE"
     },
     {
       "id": 73,
-      "item_id": 7,
+      "itemId": 7,
       "code": "7-3",
       "state": "AVAILABLE"
     },
     {
       "id": 81,
-      "item_id": 8,
+      "itemId": 8,
       "code": "8-1",
       "state": "AVAILABLE"
     },
     {
       "id": 82,
-      "item_id": 8,
+      "itemId": 8,
       "code": "8-2",
       "state": "AVAILABLE"
     },
     {
       "id": 83,
-      "item_id": 8,
+      "itemId": 8,
       "code": "8-3",
       "state": "AVAILABLE"
     }
@@ -347,9 +347,9 @@
   "sheetId": "문서 연결됨",
   "borrowers": [
     {
-      "student_no": "20260001",
+      "studentNo": "20260001",
       "name": "가상학생 A",
-      "late_count": 2,
+      "lateCount": 2,
       "suspended": false
     }
   ],

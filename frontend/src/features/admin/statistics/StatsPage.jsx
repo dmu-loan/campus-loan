@@ -72,7 +72,7 @@ export function StatsPage() {
     [period, setPeriod] = useState("day");
   const list = data.loans.filter(
       (l) =>
-        (!id || String(l.item_id) === id) &&
+        (!id || String(l.itemId) === id) &&
         (!start || l.issued.slice(0, 10) >= start) &&
         (!end || l.issued.slice(0, 10) <= end),
     ),
@@ -114,7 +114,7 @@ export function StatsPage() {
               <option value="">전체</option>
               {data.home.items.map((i) => (
                 <option key={i.id} value={i.id}>
-                  {i.title}
+                  {i.name}
                 </option>
               ))}
             </select>
@@ -183,8 +183,8 @@ export function StatsPage() {
           title="물품별 대여 횟수"
           values={series(
             list,
-            (l) => l.title,
-            data.home.items.map((i) => i.title),
+            (l) => l.itemName,
+            data.home.items.map((i) => i.name),
           )}
         />
         <Chart

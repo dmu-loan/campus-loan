@@ -43,7 +43,7 @@ export function GuidePage() {
           <div className="guide-items">
             {home.items.map((i) => (
               <div key={i.id}>
-                <b>{i.title}</b>
+                <b>{i.name}</b>
                 <small>{dueLabel(i)}</small>
               </div>
             ))}
