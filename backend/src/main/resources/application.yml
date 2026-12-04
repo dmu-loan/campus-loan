@@ -36,6 +36,5 @@ server:
 
 app:
   admin-password: ${ADMIN_PASSWORD:}
-  sheets:
+  sheets: # 공개 CSV로 읽으므로 인증 정보는 쓰지 않습니다.
     id: ${SHEETS_ID:}
-    credentials: ${GOOGLE_APPLICATION_CREDENTIALS:}
