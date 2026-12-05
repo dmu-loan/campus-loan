@@ -3,31 +3,30 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 // 예시 데이터는 개발·미리보기 서버에서만 제공한다.
-function serveMocks(server) {
-  for (const name of ["student", "admin"]) {
+function serveMocks(server, demo) {
+  const routes = { "/__mocks/admin.json": "admin" };
+  if (demo) routes["/api/home"] = "student";
+  for (const [path, name] of Object.entries(routes)) {
     const file = new URL("./src/mocks/" + name + ".json", import.meta.url);
-    server.middlewares.use(
-      "/__mocks/" + name + ".json",
-      async (_req, res, next) => {
-        try {
-          const data = await readFile(file);
-          res.setHeader("Content-Type", "application/json; charset=utf-8");
-          res.end(data);
-        } catch (error) {
-          next(error);
-        }
-      },
-    );
+    server.middlewares.use(path, async (_req, res, next) => {
+      try {
+        const data = await readFile(file);
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.end(data);
+      } catch (error) {
+        next(error);
+      }
+    });
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     {
       name: "campus-mocks",
-      configureServer: serveMocks,
-      configurePreviewServer: serveMocks,
+      configureServer: (server) => serveMocks(server, mode === "demo"),
+      configurePreviewServer: (server) => serveMocks(server, mode === "demo"),
     },
   ],
   server: {
@@ -35,4 +34,4 @@ export default defineConfig({
       "/api": "http://localhost:8080",
     },
   },
-});
+}));

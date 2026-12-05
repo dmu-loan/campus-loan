@@ -1,14 +1,8 @@
 import { iconsByName } from "./items";
 export function ItemImage({ item }) {
   const icon = Object.hasOwn(iconsByName, item.name) && iconsByName[item.name];
-  return item.photo ? (
-    <img
-      className="catalog-photo"
-      alt=""
-      src={
-        "/api/items/" + item.id + "/photo?v=" + encodeURIComponent(item.photo)
-      }
-    />
+  return item.imageUrl ? (
+    <img className="catalog-photo" alt="" src={item.imageUrl} />
   ) : icon ? (
     <img src={"/img/" + icon + ".svg"} alt="" />
   ) : (

@@ -1,3 +1,4 @@
+import { loadStudentHome } from "../features/student/catalog/loadStudentHome";
 import { pages } from "../features/admin/navigation";
 import { apiClient } from "../lib/apiClient";
 import {
@@ -85,7 +86,7 @@ export const router = createBrowserRouter([
     children: [
       {
         Component: StudentLayout,
-        loader: loadExample("/__mocks/student.json"),
+        loader: loadStudentHome,
         ErrorBoundary: LoadError,
         children: [
           { index: true, Component: StudentHome },

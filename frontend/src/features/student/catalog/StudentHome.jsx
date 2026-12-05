@@ -15,10 +15,16 @@ export function StudentHome() {
           <h1>빌려드립니다</h1>
           <p>한울타리 총학생회 물품 대여 서비스</p>
         </section>
-        <Link to="/apply" className="btn primary cta wide">
-          <img src="/img/box.svg" alt="" />
-          대여하기<span>→</span>
-        </Link>
+        {home.open ? (
+          <Link to="/apply" className="btn primary cta wide">
+            <img src="/img/box.svg" alt="" />
+            대여하기<span>→</span>
+          </Link>
+        ) : (
+          <button className="btn primary cta wide" disabled>
+            대여 신청 마감
+          </button>
+        )}
         <Duty />
       </div>
       <section>
@@ -47,7 +53,11 @@ export function StudentHome() {
         </div>
       </section>
       {selected && (
-        <ItemDetail item={selected} onClose={() => setSelected(null)} />
+        <ItemDetail
+          item={selected}
+          open={home.open}
+          onClose={() => setSelected(null)}
+        />
       )}
     </div>
   );

@@ -3,7 +3,7 @@ import { Dialog } from "../../../components/Dialog";
 import { Pair } from "../../../components/Pair";
 import { ItemImage } from "./ItemImage";
 import { dueLabel } from "./items";
-export function ItemDetail({ item, onClose }) {
+export function ItemDetail({ item, open, onClose }) {
   const navigate = useNavigate();
   return (
     <Dialog onClose={onClose}>
@@ -17,16 +17,10 @@ export function ItemDetail({ item, onClose }) {
       ].map(([k, v]) => (
         <Pair key={k} label={k} value={v} />
       ))}
-      <p className="pickup-note">
-        {item.name === "야구 글러브 + 야구공"
-          ? "글러브 고유번호를 배정하고 야구공 수량은 현장에서 기록합니다."
-          : item.name === "배드민턴 라켓 + 셔틀콕"
-            ? "라켓 고유번호를 배정하고 셔틀콕 수량은 현장에서 기록합니다."
-            : "총학생회실에서 실물 상태와 고유번호를 확인한 뒤 수령하세요."}
-      </p>
+      {item.pickupNote && <p className="pickup-note">{item.pickupNote}</p>}
       <button
         className="primary wide"
-        disabled={!item.available}
+        disabled={!open || !item.available}
         onClick={() => {
           navigate("/apply", { state: { itemId: item.id } });
         }}
