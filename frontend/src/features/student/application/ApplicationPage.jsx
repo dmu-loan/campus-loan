@@ -20,6 +20,7 @@ export function ApplicationPage() {
   const [form, setForm] = useState(() => ({
     ...profile,
     item: state?.itemId ?? "",
+    consent: false,
   }));
   const [remember, setRemember] = useState(saved);
   const item = home.items.find((i) => String(i.id) === String(form.item));
@@ -34,7 +35,7 @@ export function ApplicationPage() {
     const { name, value } = e.target;
     setForm((old) => ({
       ...old,
-      consentAt: null,
+      consent: false,
       ...(name === "faculty" ? { department: "" } : {}),
       [name]: value,
     }));
@@ -76,8 +77,16 @@ export function ApplicationPage() {
       return;
     }
     setRemember(false);
-    setForm({ item: form.item });
+    setForm({ item: form.item, consent: false });
   }
+  if (!home.open)
+    return (
+      <section className="panel">
+        <h1>대여 신청이 마감됐어요</h1>
+        <p>{home.closedReason || "지금은 대여를 신청할 수 없습니다."}</p>
+        <Link to="/" className="btn primary wide">홈으로</Link>
+      </section>
+    );
   if (step === 4)
     return (
       <section className="panel receipt">
@@ -154,7 +163,7 @@ export function ApplicationPage() {
             onConsentChange={(checked) =>
               setForm((old) => ({
                 ...old,
-                consentAt: checked ? new Date().toISOString() : null,
+                consent: checked,
               }))
             }
             onEdit={() => move(2)}

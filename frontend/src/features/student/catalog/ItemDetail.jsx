@@ -8,7 +8,7 @@ export function ItemDetail({ item, open, onClose }) {
   return (
     <Dialog onClose={onClose}>
       <ItemImage item={item} />
-      <h2>{item.name}</h2>
+      <h2>{item.title}</h2>
       {[
         ["전체 수량", item.total + "개"],
         ["대여 중", item.rented + "개"],
