@@ -42,4 +42,4 @@ React Router가 주소에 따라 공통 레이아웃 안에 해당 페이지를 
 
 개발과 로컬 빌드 미리보기는 `src/mocks/`의 예시 데이터를 사용합니다. `npm run build`로 생성한 `dist/`에는 예시 데이터가 포함되지 않습니다. API 연결 전 화면 검토에는 `npm run dev` 또는 `npm run build && npm run preview`를 사용하세요.
 
-개발 서버는 `/api`, `/login`, `/logout` 요청을 Spring 서버(8080)로 전달합니다. 화면 주소는 `/admin/login`입니다. 관리자 화면은 해당 주소를 열 때 불러옵니다.
+개발 서버는 `/api` 요청을 Spring 서버(8080)로 전달합니다. 로그인 화면은 `/admin/login`입니다. 명세 v0.2에서 인증 요청 경로는 `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`입니다. 관리자 화면은 해당 주소를 열 때 불러옵니다.
