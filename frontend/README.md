@@ -40,6 +40,6 @@ src/
 
 React Router가 주소에 따라 공통 레이아웃 안에 해당 페이지를 표시합니다. 정적 서버에 배포할 때는 화면 경로로 직접 접속해도 `index.html`을 제공하도록 설정합니다.
 
-개발과 로컬 빌드 미리보기는 `src/mocks/`의 예시 데이터를 사용합니다. `npm run build`로 생성한 `dist/`에는 예시 데이터가 포함되지 않습니다. API 연결 전 화면 검토에는 `npm run dev` 또는 `npm run build && npm run preview`를 사용하세요.
+학생 화면은 기본적으로 `GET /api/home`을 호출합니다. 백엔드 없이 확인할 때는 `npm run dev -- --mode demo` 또는 빌드 후 `npm run preview -- --mode demo`를 사용합니다. 데모 모드에서는 같은 주소에서 v0.2 예시 응답을 제공합니다. 관리자 예시 데이터는 기존 방식을 유지합니다.
 
 개발 서버는 `/api` 요청을 Spring 서버(8080)로 전달합니다. 로그인 화면은 `/admin/login`입니다. 명세 v0.2에서 인증 요청 경로는 `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`입니다. 관리자 화면은 해당 주소를 열 때 불러옵니다.
