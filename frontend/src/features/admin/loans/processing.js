@@ -14,11 +14,15 @@ export async function loadProcessing({ request }) {
     apiClient(base + "/applications?status=PENDING", options),
     apiClient(base + "/loans", options),
   ]);
+  if (!Array.isArray(applications) || !Array.isArray(loans))
+    throw new Error("관리자 대여 목록 응답을 확인해 주세요.");
   return { applications, loans };
 }
 
-export function readDetail(resource, id, signal) {
-  return apiClient(base + "/" + resource + "/" + id, { signal });
+export async function readDetail(resource, id, signal) {
+  const record = await apiClient(base + "/" + resource + "/" + id, { signal });
+  if (record?.id !== id) throw new Error("상세 정보를 확인할 수 없습니다.");
+  return record;
 }
 
 export function approveApplication(id, fields) {
@@ -60,10 +64,13 @@ export function returnLoan(loan, fields) {
   });
 }
 
-function post(path, body) {
-  return apiClient(base + path, {
+async function post(path, body) {
+  const result = await apiClient(base + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  if (typeof result === "string")
+    throw new Error("서버 응답을 확인한 뒤 최신 정보를 다시 조회해 주세요.");
+  return result;
 }

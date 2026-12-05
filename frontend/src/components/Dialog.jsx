@@ -10,7 +10,10 @@ export function Dialog({ id = "detail", onClose, children }) {
     <dialog
       ref={ref}
       id={id}
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
