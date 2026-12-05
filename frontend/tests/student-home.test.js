@@ -31,12 +31,5 @@ test("홈 API의 운영 상태, 물품, 휴무 기간을 학생 화면에 전달
   assert.equal(url.pathname, "/api/home");
   assert.equal(options.credentials, "include");
   assert.equal(options.signal, request.signal);
-  assert.equal(home.closed, "임시 휴무");
-  assert.deepEqual(home.items[0], {
-    ...item,
-    name: "우산",
-    due: item.dueAt,
-    returnPolicy: "NEXT_BUSINESS_DAY",
-  });
-  assert.equal(home.closures[0].ends, "2026-12-06");
+  assert.deepEqual(home, data);
 });

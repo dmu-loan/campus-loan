@@ -10,7 +10,7 @@ export function StudentHome() {
     <div className="homegrid">
       <div>
         <section className="hero">
-          <span className="pill">{home.closed || "운영 중"}</span>
+          <span className="pill">{home.open ? "운영 중" : home.closedReason || "운영 종료"}</span>
           <small>필요할 때, 언제든지</small>
           <h1>빌려드립니다</h1>
           <p>한울타리 총학생회 물품 대여 서비스</p>
@@ -41,7 +41,7 @@ export function StudentHome() {
             >
               <ItemImage item={item} />
               <span>
-                {item.name}
+                {item.title}
                 <small>{`총 ${item.total}개 · 대여 중 ${item.rented}개`}</small>
               </span>
               <span className="num">
