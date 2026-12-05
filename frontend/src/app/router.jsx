@@ -1,0 +1,116 @@
+import { loadStudentHome } from "../features/student/catalog/loadStudentHome";
+import { pages } from "../features/admin/navigation";
+import { apiClient } from "../lib/apiClient";
+import {
+  createBrowserRouter,
+  Outlet,
+  ScrollRestoration,
+  Link,
+} from "react-router-dom";
+import { StudentLayout } from "../layouts/StudentLayout";
+import { StudentHome } from "../features/student/catalog/StudentHome";
+import { ApplicationPage } from "../features/student/application/ApplicationPage";
+import { GuidePage } from "../features/student/guide/GuidePage";
+import { ContactPage } from "../features/student/guide/ContactPage";
+import { HoursPage } from "../features/student/guide/HoursPage";
+import { LoginPage } from "../features/auth/LoginPage";
+
+function Root() {
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  );
+}
+function loadExample(file) {
+  return async ({ request }) => {
+    return apiClient(file, { signal: request.signal });
+  };
+}
+function LoadError() {
+  return (
+    <main>
+      <p role="alert">화면을 불러오지 못했습니다. 새로고침해 주세요.</p>
+    </main>
+  );
+}
+function NotFound() {
+  return (
+    <main className="narrow">
+      <h1>페이지를 찾을 수 없습니다</h1>
+      <Link to="/">학생 홈으로</Link>
+    </main>
+  );
+}
+const adminPages = {
+  overview: async () => ({
+    Component: (await import("../features/admin/dashboard/DashboardPage"))
+      .DashboardPage,
+  }),
+  requests: async () => ({
+    Component: (await import("../features/admin/requests/RequestsPage"))
+      .RequestsPage,
+  }),
+  loans: async () => ({
+    Component: (await import("../features/admin/loans/LoansPage")).LoansPage,
+  }),
+  stock: async () => ({
+    Component: (await import("../features/admin/inventory/StockPage"))
+      .StockPage,
+  }),
+  people: async () => ({
+    Component: (await import("../features/admin/borrowers/BorrowersPage"))
+      .BorrowersPage,
+  }),
+  stats: async () => ({
+    Component: (await import("../features/admin/statistics/StatsPage"))
+      .StatsPage,
+  }),
+  settings: async () => ({
+    Component: (await import("../features/admin/operations/SettingsPage"))
+      .SettingsPage,
+  }),
+  staff: async () => ({
+    Component: (await import("../features/admin/operations/StaffPage"))
+      .StaffPage,
+  }),
+  audit: async () => ({
+    Component: (await import("../features/admin/operations/AuditPage"))
+      .AuditPage,
+  }),
+};
+export const router = createBrowserRouter([
+  {
+    Component: Root,
+    children: [
+      {
+        Component: StudentLayout,
+        loader: loadStudentHome,
+        ErrorBoundary: LoadError,
+        children: [
+          { index: true, Component: StudentHome },
+          { path: "apply", Component: ApplicationPage },
+          { path: "guide", Component: GuidePage },
+          { path: "hours", Component: HoursPage },
+          { path: "contact", Component: ContactPage },
+        ],
+      },
+      { path: "admin/login", Component: LoginPage },
+      {
+        path: "admin",
+        lazy: async () => ({
+          Component: (await import("../layouts/AdminLayout")).AdminLayout,
+        }),
+        loader: loadExample("/__mocks/admin.json"),
+        ErrorBoundary: LoadError,
+        children: Object.entries(adminPages).map(([key, lazy]) => ({
+          ...(key === "overview" ? { index: true } : { path: key }),
+          lazy,
+          handle: { title: pages[key] },
+        })),
+      },
+      { path: "*", Component: NotFound },
+    ],
+  },
+]);

@@ -1,0 +1,121 @@
+{
+  "now": "2026-11-18T14:30",
+  "policy": {
+    "weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "opens": "09:00:00",
+    "closes": "17:00:00",
+    "applyCutoff": "16:30:00"
+  },
+  "items": [
+    {
+      "id": 1,
+      "total": 5,
+      "rented": 2,
+      "available": 3,
+      "title": "축구공",
+      "nextDay": false,
+      "dueAt": "2026-11-18T17:00",
+      "imageUrl": null,
+      "pickupNote": "총학생회실에서 실물 상태와 고유번호를 확인한 뒤 수령하세요."
+    },
+    {
+      "id": 2,
+      "total": 4,
+      "rented": 1,
+      "available": 3,
+      "title": "농구공",
+      "nextDay": false,
+      "dueAt": "2026-11-18T17:00",
+      "imageUrl": null,
+      "pickupNote": "총학생회실에서 실물 상태와 고유번호를 확인한 뒤 수령하세요."
+    },
+    {
+      "id": 3,
+      "total": 2,
+      "rented": 0,
+      "available": 2,
+      "title": "피구공",
+      "nextDay": false,
+      "dueAt": "2026-11-18T17:00",
+      "imageUrl": null,
+      "pickupNote": "총학생회실에서 실물 상태와 고유번호를 확인한 뒤 수령하세요."
+    },
+    {
+      "id": 4,
+      "total": 10,
+      "rented": 3,
+      "available": 7,
+      "title": "우산",
+      "nextDay": true,
+      "dueAt": "2026-11-19T17:00",
+      "imageUrl": null,
+      "pickupNote": "총학생회실에서 실물 상태와 고유번호를 확인한 뒤 수령하세요."
+    },
+    {
+      "id": 5,
+      "total": 6,
+      "rented": 2,
+      "available": 4,
+      "title": "보조배터리 C-type",
+      "nextDay": false,
+      "dueAt": "2026-11-18T17:00",
+      "imageUrl": null,
+      "pickupNote": "총학생회실에서 실물 상태와 고유번호를 확인한 뒤 수령하세요."
+    },
+    {
+      "id": 6,
+      "total": 6,
+      "rented": 1,
+      "available": 5,
+      "title": "보조배터리 8pin",
+      "nextDay": false,
+      "dueAt": "2026-11-18T17:00",
+      "imageUrl": null,
+      "pickupNote": "총학생회실에서 실물 상태와 고유번호를 확인한 뒤 수령하세요."
+    },
+    {
+      "id": 7,
+      "total": 4,
+      "rented": 1,
+      "available": 3,
+      "title": "야구 글러브 + 야구공",
+      "nextDay": false,
+      "dueAt": "2026-11-18T17:00",
+      "imageUrl": null,
+      "pickupNote": "글러브 고유번호를 배정하고 야구공 수량은 현장에서 기록합니다."
+    },
+    {
+      "id": 8,
+      "total": 4,
+      "rented": 0,
+      "available": 4,
+      "title": "배드민턴 라켓 + 셔틀콕",
+      "nextDay": false,
+      "dueAt": "2026-11-18T17:00",
+      "imageUrl": null,
+      "pickupNote": "라켓 고유번호를 배정하고 셔틀콕 수량은 현장에서 기록합니다."
+    }
+  ],
+  "departments": {
+    "컴퓨터공학부": [
+      "웹응용소프트웨어공학과",
+      "컴퓨터소프트웨어공학과"
+    ]
+  },
+  "closures": [
+    {
+      "id": 1,
+      "reason": "기말고사 준비 기간",
+      "startsOn": "2026-11-23",
+      "endsOn": "2026-11-27"
+    }
+  ],
+  "open": true,
+  "closedReason": null
+}
