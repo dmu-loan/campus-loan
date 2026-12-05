@@ -1,76 +1,120 @@
-import { useOutletContext } from "react-router-dom";
-import { Record } from "../components/Record";
-import { formatDate as fmt } from "../../../utils/formatDate";
 import { useState } from "react";
+import { useLoaderData, useRevalidator, useRouteError } from "react-router-dom";
+import { Record } from "../components/Record";
 import { SearchBox } from "../components/SearchBox";
-import { matchesQuery } from "../components/matchesQuery";
-import { loanStatus } from "../dashboard/summary";
-export function LoansPage() {
-  const { data, setDetail } = useOutletContext();
-  const { home } = data;
-  const [query, setQuery] = useState("");
-  const matches = (r) => matchesQuery(r, query);
-  const [filter, setFilter] = useState("");
-  const loans = data.loans.filter(
-    (l) =>
-      matches(l) &&
-      (!filter ||
-        filter === loanStatus(l) ||
-        (filter === "지각" && l.late) ||
-        (filter === "기한 경과" && !l.returned && l.due < home.now)),
-  );
+import { formatDate } from "../../../utils/formatDate";
+import { ProcessingDialog } from "./ProcessingDialog";
+import { statusLabels } from "./processing";
 
+export function ProcessingError() {
+  const error = useRouteError();
+  const { revalidate, state } = useRevalidator();
+  return (
+    <section className="panel">
+      <h2>대여 정보를 불러오지 못했어요</h2>
+      <p role="alert">{error.message}</p>
+      <button disabled={state === "loading"} onClick={() => revalidate()}>
+        다시 조회
+      </button>
+    </section>
+  );
+}
+
+export function LoansPage() {
+  const { applications, loans } = useLoaderData();
+  const { revalidate, state } = useRevalidator();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
+  const [selection, setSelection] = useState(null);
+  const [notice, setNotice] = useState("");
+  const matches = (values) =>
+    values.some((value) => String(value ?? "").includes(query.trim()));
+  const pending = applications.filter((a) =>
+    matches([a.name, a.studentNo, a.itemTitle]),
+  );
+  const records = loans.filter(
+    (l) =>
+      (!filter || (filter === "late" ? l.late : l.status === filter)) &&
+      matches([
+        l.name,
+        l.studentNo,
+        l.phone,
+        l.itemTitle,
+        l.staff?.name,
+        ...l.units.map((u) => u.code),
+      ]),
+  );
   return (
     <>
       <SearchBox query={query} setQuery={setQuery} />
+      <p role="status">{notice}</p>
+      <h2>승인 대기</h2>
+      {pending.map((a) => (
+        <Record
+          key={a.id}
+          title={a.itemTitle + " · " + a.name}
+          info={a.studentNo + " · " + formatDate(a.createdAt)}
+        >
+          <button
+            disabled={state === "loading"}
+            onClick={() => setSelection({ resource: "applications", id: a.id })}
+          >
+            신청 상세·승인
+          </button>
+        </Record>
+      ))}
+      {!pending.length && <p className="empty">표시할 대기 신청이 없습니다.</p>}
+      <h2>대여 기록</h2>
       <fieldset className="status-filter">
         <legend>처리 상태</legend>
         <div>
-          {["", "대여 중", "기한 경과", "지각", "반환 대기", "반환 완료"].map(
-            (f) => (
-              <label key={f}>
+          {Object.entries({ "": "전체", ...statusLabels, late: "지각" }).map(
+            ([key, label]) => (
+              <label key={key}>
                 <input
                   type="radio"
+                  checked={filter === key}
                   name="status"
-                  checked={filter === f}
-                  onChange={() => setFilter(f)}
+                  onChange={() => setFilter(key)}
                 />
-                <span>{f || "전체"}</span>
+                <span>{label}</span>
               </label>
             ),
           )}
         </div>
       </fieldset>
-      {loans.map((l) => (
+      {records.map((l) => (
         <Record
           key={l.id}
-          title={l.itemName + " · " + l.name}
-          info={loanStatus(l) + " · " + l.codes + " · 반납 기한 " + fmt(l.due)}
+          title={l.itemTitle + " · " + l.name}
+          info={
+            statusLabels[l.status] +
+            " · " +
+            l.units.map((u) => u.code).join(", ") +
+            " · 반납 기한 " +
+            formatDate(l.dueAt)
+          }
         >
           <button
-            onClick={() =>
-              setDetail({
-                title: "대여 #" + l.id,
-                rows: [
-                  ["상태", loanStatus(l)],
-                  ["물품", l.itemName],
-                  ["고유번호", l.codes],
-                  ["학생", l.name + " · " + l.studentNo],
-                  ["전화번호", l.phone],
-                  ["담당 임원", l.officer],
-                  ["비고", l.memo || "—"],
-                  ["승인 시각", fmt(l.issued)],
-                  ["반납 기한", fmt(l.due)],
-                  ["실제 반납", fmt(l.returned) || "—"],
-                ],
-              })
-            }
+            disabled={state === "loading"}
+            onClick={() => setSelection({ resource: "loans", id: l.id })}
           >
             상세 보기
           </button>
         </Record>
       ))}
-      {!loans.length && <p className="empty">표시할 대여 기록이 없습니다.</p>}
+      {!records.length && <p className="empty">표시할 대여 기록이 없습니다.</p>}
+      {selection && (
+        <ProcessingDialog
+          {...selection}
+          onClose={() => setSelection(null)}
+          onSaved={(message) => {
+            setSelection(null);
+            setNotice(message);
+            revalidate();
+          }}
+        />
+      )}
     </>
   );
 }

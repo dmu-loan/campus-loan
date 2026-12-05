@@ -59,7 +59,7 @@ export function AdminLayout() {
         <main id="app">
           <div className="sectiontitle">
             <h1>{title}</h1>
-            <small>{fmt(data.home.now)} 기준</small>
+            {data && <small>{fmt(data.home.now)} 기준</small>}
           </div>
           <Outlet context={{ data, setDetail }} />
         </main>
