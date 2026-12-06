@@ -8,7 +8,7 @@ export function HoursPage() {
         <h1>운영 시간 안내</h1>
       </div>
       <section className="panel">
-        <span className="pill">{home.closed || "운영 중"}</span>
+        <span className="pill">{home.open ? "운영 중" : home.closedReason || "운영 종료"}</span>
         <h2>정기 운영 시간</h2>
         {[..."월화수목금토일"].map((day, i) => (
           <Pair
@@ -31,7 +31,7 @@ export function HoursPage() {
             <article key={c.id}>
               <strong>{c.reason}</strong>
               <small>
-                {c.starts} – {c.ends}
+                {c.startsOn} – {c.endsOn}
               </small>
             </article>
           ))

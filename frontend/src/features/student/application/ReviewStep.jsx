@@ -9,7 +9,7 @@ export function ReviewStep({
   onEdit,
   advance,
 }) {
-  const due = item.due.slice(11, 16).split(":").map(Number);
+  const due = item.dueAt.slice(11, 16).split(":").map(Number);
   return (
     <>
       <h2>반납 기한을 확인해 주세요.</h2>
@@ -21,10 +21,10 @@ export function ReviewStep({
         <div>
           <b>반납 기한</b>
           <strong>
-            {dueDayLabel(item.due)} {due[0]}시
+            {dueDayLabel(item.dueAt)} {due[0]}시
             {due[1] ? " " + due[1] + "분" : ""}까지
           </strong>
-          <small>{item.due.replace("T", " ")}까지 반납 예정입니다.</small>
+          <small>{item.dueAt.replace("T", " ")}까지 반납 예정입니다.</small>
         </div>
       </section>
       <section className="confirm-card">
@@ -38,7 +38,7 @@ export function ReviewStep({
           ["학번", form.studentNo],
           ["전화번호", form.phone],
           ["이름", form.name],
-          ["신청 물품", item.name],
+          ["신청 물품", item.title],
         ].map(([k, v]) => (
           <div className="pair" key={k}>
             <span>{k}</span>
@@ -59,7 +59,7 @@ export function ReviewStep({
               type="checkbox"
               name="consent"
               required
-              checked={Boolean(form.consentAt)}
+              checked={form.consent}
               onChange={(e) => onConsentChange(e.target.checked)}
             />
             개인정보 수집·이용에 동의합니다 (필수)

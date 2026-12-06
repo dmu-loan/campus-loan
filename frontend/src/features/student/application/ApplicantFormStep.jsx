@@ -74,7 +74,7 @@ export function ApplicantFormStep({
         {select(
           "item",
           "신청 물품",
-          home.items.map((i) => [i.id, i.name]),
+          home.items.map((i) => [i.id, i.title]),
         )}
         <label className="check">
           <input

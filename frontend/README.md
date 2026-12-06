@@ -21,6 +21,8 @@ src/
 ├── app/router.jsx        URL과 페이지 연결
 ├── layouts/              학생 헤더·메뉴, 관리자 사이드바
 ├── components/           로고, 대화상자, 항목·값 표시
+├── lib/                  공통 API 요청 및 세션·CSRF 처리
+├── mocks/                개발·미리보기용 예시 응답
 ├── features/
 │   ├── student/          catalog(물품), application(신청), guide(안내)
 │   ├── admin/            대시보드, 신청, 대여, 재고, 학생, 통계, 운영
