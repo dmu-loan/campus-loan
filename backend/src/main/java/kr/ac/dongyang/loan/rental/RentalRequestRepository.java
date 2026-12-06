@@ -33,4 +33,6 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
   List<RentalRequest> search(RequestStatus status, String q);
 
   long countByStatus(RequestStatus status);
+
+  boolean existsByItemIdAndStatus(Long itemId, RequestStatus status);
 }
