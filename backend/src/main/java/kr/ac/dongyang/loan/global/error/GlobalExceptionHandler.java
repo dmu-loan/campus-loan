@@ -2,6 +2,7 @@ package kr.ac.dongyang.loan.global.error;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -59,6 +60,13 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
   ResponseEntity<ErrorResponse> handleMethod(HttpRequestMethodNotSupportedException e) {
     return respond(HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 요청 방식입니다.");
+  }
+
+  /** 동시에 들어온 요청이 같은 유일값(신청 토큰, 학번 등)을 만들려고 할 때 */
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  ResponseEntity<ErrorResponse> handleConflict(DataIntegrityViolationException e) {
+    log.warn("데이터 제약 위반: {}", e.getMostSpecificCause().getMessage());
+    return respond(HttpStatus.CONFLICT, "다른 요청과 겹쳤습니다. 잠시 후 다시 시도해 주세요.");
   }
 
   @ExceptionHandler(Exception.class)
