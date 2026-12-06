@@ -25,6 +25,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -126,9 +127,9 @@ class AuthApiTests {
     Session admin = login("staff1", "staff-password");
     Session master = login(MASTER_USERNAME, MASTER_PASSWORD);
 
-    // 권한 검사를 통과하면 아직 없는 주소라 404, 막히면 403
-    mvc.perform(get("/api/admin/loans").session(admin.session())).andExpect(status().isNotFound());
-    mvc.perform(get("/api/admin/staff").session(admin.session())).andExpect(status().isNotFound());
+    // 권한 검사에서 막히면 403. 통과하면 각 API의 결과(200, 입력 오류 400 등)가 나옵니다.
+    mvc.perform(get("/api/admin/loans").session(admin.session())).andExpect(status().isOk());
+    mvc.perform(get("/api/admin/staff").session(admin.session())).andExpect(notForbidden());
     mvc.perform(
             withCsrf(post("/api/admin/staff"), admin.csrf()).session(admin.session()).content("{}"))
         .andExpect(status().isForbidden())
@@ -137,8 +138,12 @@ class AuthApiTests {
             withCsrf(post("/api/admin/staff"), master.csrf())
                 .session(master.session())
                 .content("{}"))
-        .andExpect(status().isNotFound());
-    mvc.perform(get("/api/admin/loans").session(master.session())).andExpect(status().isNotFound());
+        .andExpect(notForbidden());
+    mvc.perform(get("/api/admin/loans").session(master.session())).andExpect(status().isOk());
+  }
+
+  private static ResultMatcher notForbidden() {
+    return result -> assertThat(result.getResponse().getStatus()).isNotIn(401, 403);
   }
 
   @Test
