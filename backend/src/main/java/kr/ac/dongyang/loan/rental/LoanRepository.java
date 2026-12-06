@@ -42,6 +42,13 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
           + " order by l.issuedAt desc, l.id desc")
   List<Loan> findByStudentNo(String studentNo);
 
+  /** 반납했지만 받은 보증금·학생증을 아직 다 돌려주지 않은 대여 수 */
+  @Query(
+      "select count(l) from Loan l where l.returnedAt is not null"
+          + " and ((l.depositReceived = true and l.depositReturned = false)"
+          + " or (l.studentCardReceived = true and l.studentCardReturned = false))")
+  long countAwaitingSettlement();
+
   /** 아직 반납하지 않은 대여 (문자 예약 발송·대시보드용) */
   @Query("select l from Loan l join fetch l.request r join fetch r.item where l.returnedAt is null")
   List<Loan> findUnreturned();
