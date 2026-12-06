@@ -50,6 +50,8 @@ tasks.named('test') {
     // 앱은 main에서 시간대를 서울로 고정하지만, 테스트는 실행 순서에 따라 DB 드라이버가 그 전에 초기화될 수 있습니다.
     // CI(UTC)에서 날짜가 하루 밀리지 않도록 테스트 JVM도 처음부터 서울 시간으로 띄웁니다.
     systemProperty 'user.timezone', 'Asia/Seoul'
+    // 공휴일 갱신·문자 발송 같은 예약 작업은 테스트에서 돌리지 않습니다 (필요한 테스트는 직접 호출)
+    systemProperty 'app.scheduling.enabled', 'false'
 }
 
 // 코드 포맷 통일: ./gradlew spotlessApply 로 자동 정리, check 시 검사

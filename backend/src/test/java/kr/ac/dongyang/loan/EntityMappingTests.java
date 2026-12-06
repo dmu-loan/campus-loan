@@ -74,7 +74,7 @@ class EntityMappingTests {
                 true,
                 null,
                 null));
-    persist(new SmsLog(loan, SmsType.APPROVED, "01012345678", "승인되었습니다."));
+    persist(new SmsLog(loan, SmsType.APPROVED, "01012345678", "승인되었습니다.", LocalDateTime.now()));
     persist(new RestrictionHistory(borrower, RestrictionAction.SUSPEND, "누적 연체 3회", null));
     persist(new RestrictionHistory(borrower, RestrictionAction.RELEASE, "면담 후 해제", account));
     persist(new Closure(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 18), "기말고사"));
@@ -128,11 +128,12 @@ class EntityMappingTests {
                 true,
                 null,
                 ""));
-    persist(new SmsLog(loan, SmsType.OVERDUE, "01011112222", "연체"));
+    persist(new SmsLog(loan, SmsType.OVERDUE, "01011112222", "연체", LocalDateTime.now()));
 
     assertThatThrownBy(
             () -> {
-              em.persist(new SmsLog(loan, SmsType.OVERDUE, "01011112222", "연체"));
+              em.persist(
+                  new SmsLog(loan, SmsType.OVERDUE, "01011112222", "연체", LocalDateTime.now()));
               em.flush();
             })
         .hasMessageContaining("uk_sms_log_loan_type");
