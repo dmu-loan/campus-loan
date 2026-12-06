@@ -42,6 +42,23 @@ public class Staff {
     this.phone = phone;
   }
 
+  public void rename(String name) {
+    this.name = name;
+  }
+
+  public void changePosition(String position) {
+    this.position = position;
+  }
+
+  public void changePhone(String phone) {
+    this.phone = phone;
+  }
+
+  /** 비활성화. 행은 남겨 이 임원이 담당한 대여 기록을 보존합니다. */
+  public void deactivate() {
+    this.active = false;
+  }
+
   public Long getId() {
     return id;
   }
