@@ -10,12 +10,9 @@ import {
 } from "react-router-dom";
 import { StudentLayout } from "../layouts/StudentLayout";
 import { StudentHome } from "../features/student/catalog/StudentHome";
-import { ApplicationPage } from "../features/student/application/ApplicationPage";
-import { GuidePage } from "../features/student/guide/GuidePage";
 import { ContactPage } from "../features/student/guide/ContactPage";
 import { HoursPage } from "../features/student/guide/HoursPage";
 import {loadLogin,requireSession} from "../features/auth/session";
-import { LoginPage } from "../features/auth/LoginPage";
 
 function Root() {
   return (
@@ -74,8 +71,8 @@ export const router = createBrowserRouter([
         ErrorBoundary: LoadError,
         children: [
           { index: true, Component: StudentHome },
-          { path: "apply", Component: ApplicationPage },
-          { path: "guide", Component: GuidePage },
+          { path: "apply", lazy: async () => ({ Component: (await import("../features/student/application/ApplicationPage")).ApplicationPage }) },
+          { path: "guide", lazy: async () => ({ Component: (await import("../features/student/guide/GuidePage")).GuidePage }) },
           { path: "hours", Component: HoursPage },
           { path: "contact", Component: ContactPage },
         ],
@@ -180,7 +177,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: "admin/login", Component: LoginPage, loader: loadLogin, ErrorBoundary: AuthLoadError },
+      { path: "admin/login", lazy: async () => ({ Component: (await import("../features/auth/LoginPage")).LoginPage }), loader: loadLogin, ErrorBoundary: AuthLoadError },
       { path: "*", Component: NotFound },
     ],
   },
