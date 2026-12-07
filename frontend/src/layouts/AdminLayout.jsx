@@ -3,10 +3,12 @@ import {
   NavLink,
   Outlet,
   useRouteLoaderData,
+  useLoaderData,
   useLocation,
   useMatches,
   useNavigate,
 } from "react-router-dom";
+import { logout } from "../features/auth/session";
 import { Brand } from "../components/Brand";
 import { Dialog } from "../components/Dialog";
 import { Rows } from "../features/admin/components/Rows";
@@ -15,6 +17,24 @@ import { formatDate as fmt } from "../utils/formatDate";
 export function AdminLayout() {
   const data = useRouteLoaderData("admin-examples");
   const navigate = useNavigate();
+  const account = useLoaderData();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function signOut(event) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await logout();
+      navigate("/admin/login", { replace: true });
+    } catch (err) {
+      if (err.status === 401) navigate("/admin/login", { replace: true });
+      else setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   const { pathname } = useLocation();
   const title = useMatches().at(-1).handle?.title;
   const [detail, setDetail] = useState(null);
@@ -25,22 +45,16 @@ export function AdminLayout() {
         <div className="bar">
           <Brand />
           <div className="inline">
-            <span>관리자</span>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                // TODO: 서버 로그아웃이 성공하면 로그인 화면으로 이동한다.
-                navigate("/admin/login");
-              }}
-            >
-              <button>로그아웃</button>
+            <span>{account.name || account.username}</span>
+            <form onSubmit={signOut}>
+              <button disabled={busy}>로그아웃</button>
             </form>
+            {error && <p role="alert">{error}</p>}
           </div>
         </div>
       </header>
       <div className="desk">
-        {/* TODO: 서버에서 받은 관리자 권한으로 메뉴를 구분한다. */}
-        <aside data-master="true">
+        <aside data-master={account.role === "MASTER"}>
           <b>운영 관리</b>
           <nav id="tabs">
             {Object.entries(pages).map(([k, v]) => (

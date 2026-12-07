@@ -34,8 +34,13 @@ export async function apiClient(path, options = {}) {
     const error = new Error(
       body?.message || "요청에 실패했습니다 (" + response.status + ").",
     );
-    error.status=response.status;
-    if(response.status===401 && url.pathname.startsWith("/api/admin/") && window.location.pathname.startsWith("/admin") && window.location.pathname!=="/admin/login"){
+    error.status = response.status;
+    if (
+      response.status === 401 &&
+      url.pathname.startsWith("/api/admin/") &&
+      window.location.pathname.startsWith("/admin") &&
+      window.location.pathname !== "/admin/login"
+    ) {
       window.location.replace("/admin/login");
     }
     throw error;
