@@ -55,10 +55,6 @@ function NotFound() {
   );
 }
 const adminPages = {
-  stock: async () => ({
-    Component: (await import("../features/admin/inventory/StockPage"))
-      .StockPage,
-  }),
   stats: async () => ({
     Component: (await import("../features/admin/statistics/StatsPage"))
       .StatsPage,
@@ -151,6 +147,14 @@ export const router = createBrowserRouter([
                 loader: api.loadAudit,
                 ErrorBoundary: screen.AuditError,
               };
+            },
+          },
+          {
+            path: "stock",
+            handle: { title: pages.stock },
+            lazy: async () => {
+              const screen = await import("../features/admin/inventory/StockPage");
+              return { Component: screen.StockPage, loader: screen.loadInventory, action: screen.inventoryAction, ErrorBoundary: screen.LoadError };
             },
           },
           {
