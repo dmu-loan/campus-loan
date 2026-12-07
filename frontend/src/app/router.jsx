@@ -60,10 +60,6 @@ const adminPages = {
     Component: (await import("../features/admin/statistics/StatsPage"))
       .StatsPage,
   }),
-  settings: async () => ({
-    Component: (await import("../features/admin/operations/SettingsPage"))
-      .SettingsPage,
-  }),
   staff: async () => ({
     Component: (await import("../features/admin/operations/StaffPage"))
       .StaffPage,
@@ -116,6 +112,22 @@ export const router = createBrowserRouter([
             lazy: async () => {
               const screen = await import("../features/admin/requests/RequestsPage");
               return { Component: screen.RequestsPage, loader: screen.loadHistory };
+            },
+          },
+          {
+            path: "settings",
+            handle: { title: pages.settings },
+            lazy: async () => {
+              const [screen, api] = await Promise.all([
+                import("../features/admin/operations/SettingsPage"),
+                import("../features/admin/operations/policy"),
+              ]);
+              return {
+                Component: screen.SettingsPage,
+                loader: api.loadSettings,
+                action: api.changeSettings,
+                ErrorBoundary: screen.SettingsError,
+              };
             },
           },
           {
