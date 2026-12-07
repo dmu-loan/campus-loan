@@ -179,8 +179,7 @@ class AuthApiTests {
 
   @Test
   void 학생_API는_로그인_없이_접근할_수_있다() throws Exception {
-    // 아직 컨트롤러가 없어 404지만, 401이 아니면 보안 설정은 통과한 것
-    mvc.perform(get("/api/home")).andExpect(status().isNotFound());
+    mvc.perform(get("/api/home")).andExpect(status().isOk());
   }
 
   private AdminAccount createAdmin(String username, String password) {
