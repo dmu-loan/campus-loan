@@ -1,3 +1,5 @@
+import { createStudentSubmission } from "./studentSubmission.js";
+
 // Vite 데모 서버 한 번의 실행 동안만 상태를 보관한다.
 export function createLoanDemo(seed) {
   const applications = seed.requests.map(
@@ -42,6 +44,7 @@ export function createLoanDemo(seed) {
         ? "OVERDUE"
         : "RENTED",
   }));
+  const submitStudent = createStudentSubmission(applications, loans, seed.home);
   function settlementStatus(l) {
     return (l.depositReceived && !l.depositReturned) ||
       (l.cardReceived && !l.cardReturned)
@@ -50,9 +53,13 @@ export function createLoanDemo(seed) {
   }
   const fail = (status, message) => ({ status, body: { message } });
   const ok = (body) => ({ status: 200, body });
-  return function dispatch(method, path, body = {}) {
+  return function dispatch(method, target, body = {}) {
+    const url = new URL(target, "http://localhost");
+    const path = url.pathname;
+    if (path === "/api/applications" && method === "POST")
+      return submitStudent(body);
     const match =
-      /^\/api\/admin\/(applications|loans)(?:\/(\d+))?(?:\/(approve|return|settle))?$/.exec(
+      /^\/api\/admin\/(applications|loans)(?:\/(\d+))?(?:\/(approve|return|settle|cancel))?$/.exec(
         path,
       );
     if (!match) return null;
@@ -61,7 +68,11 @@ export function createLoanDemo(seed) {
     const rows = application ? applications : loans;
     if (!id && method === "GET")
       return ok(
-        application ? rows.filter((a) => a.status === "PENDING") : rows,
+        application
+          ? rows.filter(
+              (a) => a.status === (url.searchParams.get("status") || "PENDING"),
+            )
+          : rows,
       );
     const record = rows.find((row) => row.id === Number(id));
     if (!record) return fail(404, "기록을 찾을 수 없습니다.");
@@ -76,6 +87,16 @@ export function createLoanDemo(seed) {
           : record,
       );
     if (method !== "POST") return fail(405, "지원하지 않는 요청입니다.");
+    if (application && action === "cancel") {
+      if (record.status !== "PENDING")
+        return fail(409, "이미 처리된 신청입니다.");
+      const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+      if (!reason || reason.length > 180)
+        return fail(400, "취소 사유를 1~180자로 입력하세요.");
+      record.status = "CANCELED";
+      record.cancelReason = reason;
+      return { status: 204, body: null };
+    }
     if (application && action === "approve") {
       const staff = staffOptions.find((s) => s.id === body.staffId);
       const assigned = availableUnits.filter((u) =>

@@ -12,13 +12,20 @@ function serveMocks(server, demo) {
     ).then((json) => createLoanDemo(JSON.parse(json)));
     server.middlewares.use(async (req, res, next) => {
       const path = req.url.split("?")[0];
-      if (!/^\/api\/admin\/(applications|loans)(\/|$)/.test(path))
+      if (
+        path !== "/api/applications" &&
+        !/^\/api\/admin\/(applications|loans)(\/|$)/.test(path)
+      )
         return next();
       try {
         let raw = "";
         for await (const chunk of req) raw += chunk;
         const dispatch = await state;
-        const result = dispatch(req.method, path, raw ? JSON.parse(raw) : {});
+        const result = dispatch(
+          req.method,
+          req.url,
+          raw ? JSON.parse(raw) : {},
+        );
         if (!result) return next();
         res.writeHead(result.status, {
           "Content-Type": "application/json; charset=utf-8",

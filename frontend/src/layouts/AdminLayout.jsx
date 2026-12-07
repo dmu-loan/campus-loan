@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {
   NavLink,
   Outlet,
-  useLoaderData,
+  useRouteLoaderData,
   useLocation,
   useMatches,
   useNavigate,
@@ -13,7 +13,7 @@ import { Rows } from "../features/admin/components/Rows";
 import { adminPath, pages } from "../features/admin/navigation";
 import { formatDate as fmt } from "../utils/formatDate";
 export function AdminLayout() {
-  const data = useLoaderData();
+  const data = useRouteLoaderData("admin-examples");
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const title = useMatches().at(-1).handle?.title;
