@@ -93,13 +93,18 @@ public class ApplicationService {
     }
 
     // 409: 학번 상태
-    Optional<Borrower> found = borrowers.findById(body.studentNo());
+    // 학번 행을 잠가 같은 학번이 여러 기기에서 동시에 신청해도 한 건만 접수합니다.
+    // 처음 신청하는 학번이 동시에 들어오면 학번 행 중복 저장이 409로 막힙니다.
+    Optional<Borrower> found = borrowers.findForUpdate(body.studentNo());
     if (found.isPresent()) {
       if (found.get().isSuspended()) {
         throw ApiException.conflict("이용이 제한된 학번입니다. 총학생회실에 문의해 주세요.");
       }
       if (loans.existsByRequestBorrowerStudentNoAndReturnedAtIsNull(body.studentNo())) {
         throw ApiException.conflict("반납하지 않은 물품이 있어 신청할 수 없습니다.");
+      }
+      if (requests.existsByBorrowerStudentNoAndStatus(body.studentNo(), RequestStatus.PENDING)) {
+        throw ApiException.conflict("승인 대기 중인 신청이 있어 새로 신청할 수 없습니다.");
       }
     }
     Borrower borrower = found.orElseGet(() -> borrowers.save(new Borrower(body.studentNo())));

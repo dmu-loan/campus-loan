@@ -34,6 +34,7 @@ import kr.ac.dongyang.loan.rental.Loan;
 import kr.ac.dongyang.loan.rental.LoanRepository;
 import kr.ac.dongyang.loan.rental.RentalRequest;
 import kr.ac.dongyang.loan.rental.RentalRequestRepository;
+import kr.ac.dongyang.loan.rental.RequestStatus;
 import kr.ac.dongyang.loan.staff.Staff;
 import kr.ac.dongyang.loan.staff.StaffRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -258,6 +259,25 @@ class StudentApiTests {
     apply(application(UUID.randomUUID().toString(), umbrella.getId()))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.message").value("반납하지 않은 물품이 있어 신청할 수 없습니다."));
+  }
+
+  @Test
+  void 승인_대기_중인_신청이_있는_학번이면_409이고_취소되면_다시_신청할_수_있다() throws Exception {
+    apply(application(UUID.randomUUID().toString(), umbrella.getId()))
+        .andExpect(status().isCreated());
+
+    apply(application(UUID.randomUUID().toString(), basketball.getId()))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.message").value("승인 대기 중인 신청이 있어 새로 신청할 수 없습니다."));
+    assertThat(requestRepository.count()).isEqualTo(1);
+
+    em.createQuery("update RentalRequest r set r.status = :status")
+        .setParameter("status", RequestStatus.CANCELED)
+        .executeUpdate();
+    em.clear();
+
+    apply(application(UUID.randomUUID().toString(), basketball.getId()))
+        .andExpect(status().isCreated());
   }
 
   @Test
