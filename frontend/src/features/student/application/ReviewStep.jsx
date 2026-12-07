@@ -11,7 +11,7 @@ export function ReviewStep({
   onEdit,
   advance,
 }) {
-  const due = item.dueAt.slice(11, 16).split(":").map(Number);
+  const due = item.dueAt?.slice(11, 16).split(":").map(Number);
   return (
     <>
       <h2>반납 기한을 확인해 주세요.</h2>
@@ -23,10 +23,9 @@ export function ReviewStep({
         <div>
           <b>반납 기한</b>
           <strong>
-            {dueDayLabel(item.dueAt)} {due[0]}시
-            {due[1] ? " " + due[1] + "분" : ""}까지
+            {due ? `${dueDayLabel(item.dueAt)} ${due[0]}시${due[1] ? ` ${due[1]}분` : ""}까지` : "반납 기한 확인 필요"}
           </strong>
-          <small>{item.dueAt.replace("T", " ")}까지 반납 예정입니다.</small>
+          <small>{due ? `${item.dueAt.replace("T", " ")}까지 반납 예정입니다.` : "수령 전 총학생회실에서 반납 일시를 확인해 주세요."}</small>
         </div>
       </section>
       <section className="confirm-card">

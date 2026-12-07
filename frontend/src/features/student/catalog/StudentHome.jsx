@@ -55,7 +55,7 @@ export function StudentHome() {
       {selected && (
         <ItemDetail
           item={selected}
-          open={home.open}
+          home={home}
           onClose={() => setSelected(null)}
         />
       )}

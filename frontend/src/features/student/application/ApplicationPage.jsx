@@ -1,3 +1,4 @@
+import { applicationUnavailable } from "./itemAvailability";
 import { Fragment, useRef, useState } from "react";
 import {
   Link,
@@ -55,6 +56,12 @@ export function ApplicationPage() {
     );
     if (Object.keys(result.errors).length) {
       notify(Object.values(result.errors)[0]);
+      move(2);
+      return;
+    }
+    const unavailable = applicationUnavailable(item, home);
+    if (unavailable && !token.current) {
+      notify(unavailable);
       move(2);
       return;
     }
