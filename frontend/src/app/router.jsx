@@ -48,10 +48,6 @@ const adminPages = {
     Component: (await import("../features/admin/dashboard/DashboardPage"))
       .DashboardPage,
   }),
-  stock: async () => ({
-    Component: (await import("../features/admin/inventory/StockPage"))
-      .StockPage,
-  }),
   people: async () => ({
     Component: (await import("../features/admin/borrowers/BorrowersPage"))
       .BorrowersPage,
@@ -108,6 +104,14 @@ export const router = createBrowserRouter([
                 loader: api.loadProcessing,
                 ErrorBoundary: screen.ProcessingError,
               };
+            },
+          },
+          {
+            path: "stock",
+            handle: { title: pages.stock },
+            lazy: async () => {
+              const screen = await import("../features/admin/inventory/StockPage");
+              return { Component: screen.StockPage, loader: screen.loadInventory, action: screen.inventoryAction, ErrorBoundary: screen.LoadError };
             },
           },
           {
