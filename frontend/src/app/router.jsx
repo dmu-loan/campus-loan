@@ -103,6 +103,9 @@ export const router = createBrowserRouter([
       {
         path: "admin",
         loader: requireSession,
+        // 관리자 메뉴를 이동할 때 변경된 세션 권한을 상단과 하위 화면에 반영한다.
+        shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>
+          currentUrl.pathname !== nextUrl.pathname || defaultShouldRevalidate,
         ErrorBoundary: AuthLoadError,
         lazy: async () => ({
           Component: (await import("../layouts/AdminLayout")).AdminLayout,
