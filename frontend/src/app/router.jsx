@@ -48,10 +48,6 @@ const adminPages = {
     Component: (await import("../features/admin/dashboard/DashboardPage"))
       .DashboardPage,
   }),
-  requests: async () => ({
-    Component: (await import("../features/admin/requests/RequestsPage"))
-      .RequestsPage,
-  }),
   stock: async () => ({
     Component: (await import("../features/admin/inventory/StockPage"))
       .StockPage,
@@ -94,13 +90,13 @@ export const router = createBrowserRouter([
         ],
       },
       {
-        path: "admin/loans",
+        path: "admin",
         lazy: async () => ({
           Component: (await import("../layouts/AdminLayout")).AdminLayout,
         }),
         children: [
           {
-            index: true,
+            path: "loans",
             handle: { title: pages.loans },
             lazy: async () => {
               const [screen, api] = await Promise.all([
@@ -114,22 +110,27 @@ export const router = createBrowserRouter([
               };
             },
           },
+          {
+            path: "requests",
+            handle: { title: pages.requests },
+            lazy: async () => {
+              const screen = await import("../features/admin/requests/RequestsPage");
+              return { Component: screen.RequestsPage, loader: screen.loadHistory };
+            },
+          },
+          {
+            id: "admin-examples",
+            loader: loadExample("/__mocks/admin.json"),
+            ErrorBoundary: LoadError,
+            children: Object.entries(adminPages).map(([key, lazy]) => ({
+              ...(key === "overview" ? { index: true } : { path: key }),
+              lazy,
+              handle: { title: pages[key] },
+            })),
+          },
         ],
       },
       { path: "admin/login", Component: LoginPage },
-      {
-        path: "admin",
-        lazy: async () => ({
-          Component: (await import("../layouts/AdminLayout")).AdminLayout,
-        }),
-        loader: loadExample("/__mocks/admin.json"),
-        ErrorBoundary: LoadError,
-        children: Object.entries(adminPages).map(([key, lazy]) => ({
-          ...(key === "overview" ? { index: true } : { path: key }),
-          lazy,
-          handle: { title: pages[key] },
-        })),
-      },
       { path: "*", Component: NotFound },
     ],
   },
