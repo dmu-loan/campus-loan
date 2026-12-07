@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import {
   Link,
   useLocation,
@@ -10,12 +10,17 @@ import { GuidelinesStep } from "./GuidelinesStep";
 import { ApplicantFormStep } from "./ApplicantFormStep";
 import { ReviewStep } from "./ReviewStep";
 import { validateApplication } from "./validation";
+import { submitApplication } from "./submitApplication";
 export function ApplicationPage() {
   const { home, notify } = useOutletContext();
   const navigate = useNavigate();
   const { state } = useLocation();
   const [profile] = useState(readProfile);
   const saved = Boolean(profile);
+  const token = useRef(null);
+  const submitting = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [step, setStep] = useState(1);
   const [form, setForm] = useState(() => ({
     ...profile,
@@ -33,6 +38,8 @@ export function ApplicationPage() {
   };
   function change(e) {
     const { name, value } = e.target;
+    token.current = null;
+    setError("");
     setForm((old) => ({
       ...old,
       consent: false,
@@ -40,7 +47,7 @@ export function ApplicationPage() {
       [name]: value,
     }));
   }
-  function advance(e) {
+  async function advance(e) {
     e.preventDefault();
     const result = validateApplication(
       { ...form, itemId: String(form.item ?? "") },
@@ -54,6 +61,26 @@ export function ApplicationPage() {
     if (step === 2) {
       move(3);
       return;
+    }
+    if (submitting.current || !form.consent) return;
+    submitting.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      token.current ??= crypto.randomUUID();
+      await submitApplication({
+        ...result.data,
+        faculty: form.faculty,
+        itemId: Number(result.data.itemId),
+        consent: true,
+        requestToken: token.current,
+      });
+    } catch (err) {
+      setError(err.message);
+      return;
+    } finally {
+      submitting.current = false;
+      setBusy(false);
     }
     try {
       if (remember) {
@@ -76,6 +103,7 @@ export function ApplicationPage() {
       notify("저장 정보를 삭제하지 못했습니다.");
       return;
     }
+    token.current = null;
     setRemember(false);
     setForm({ item: form.item, consent: false });
   }
@@ -84,14 +112,16 @@ export function ApplicationPage() {
       <section className="panel">
         <h1>대여 신청이 마감됐어요</h1>
         <p>{home.closedReason || "지금은 대여를 신청할 수 없습니다."}</p>
-        <Link to="/" className="btn primary wide">홈으로</Link>
+        <Link to="/" className="btn primary wide">
+          홈으로
+        </Link>
       </section>
     );
   if (step === 4)
     return (
       <section className="panel receipt">
-        <h1>신청서 확인을 마쳤어요</h1>
-        <p>서버 연결 전으로 신청서는 접수되지 않았습니다.</p>
+        <h1>대여 신청이 접수됐어요</h1>
+        <p>관리자가 신청을 확인하면 물품을 받을 수 있어요.</p>
         <Link to="/" className="btn primary wide">
           홈으로
         </Link>
@@ -104,6 +134,7 @@ export function ApplicationPage() {
     <>
       <div className="wizard-bar">
         <button
+          disabled={busy}
           aria-label="이전"
           onClick={() => (step === 1 ? navigate("/") : move(step - 1))}
         >
@@ -156,6 +187,8 @@ export function ApplicationPage() {
         )}
         {step === 3 && item && (
           <ReviewStep
+            busy={busy}
+            error={error}
             item={item}
             form={form}
             image={image}
