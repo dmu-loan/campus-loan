@@ -44,10 +44,6 @@ function NotFound() {
   );
 }
 const adminPages = {
-  overview: async () => ({
-    Component: (await import("../features/admin/dashboard/DashboardPage"))
-      .DashboardPage,
-  }),
   stock: async () => ({
     Component: (await import("../features/admin/inventory/StockPage"))
       .StockPage,
@@ -95,6 +91,14 @@ export const router = createBrowserRouter([
           Component: (await import("../layouts/AdminLayout")).AdminLayout,
         }),
         children: [
+          {
+            index: true,
+            handle: { title: pages.overview },
+            lazy: async () => {
+              const screen = await import("../features/admin/dashboard/DashboardPage");
+              return { Component: screen.DashboardPage, loader: screen.loadDashboard, ErrorBoundary: screen.DashboardError };
+            },
+          },
           {
             path: "loans",
             handle: { title: pages.loans },
