@@ -1,6 +1,9 @@
-import { useEffect, useRef } from "react";
-export function Dialog({ id = "detail", onClose, children }) {
+import { useEffect, useId, useRef } from "react";
+import { labelDialogChildren } from "./dialogLabel";
+export function Dialog({ id = "detail", label = "상세 정보", onClose, children }) {
   const ref = useRef(null);
+  const titleId = useId();
+  const { labelledBy, content } = labelDialogChildren(children, titleId);
   useEffect(() => {
     const el = ref.current;
     el.showModal();
@@ -10,6 +13,8 @@ export function Dialog({ id = "detail", onClose, children }) {
     <dialog
       ref={ref}
       id={id}
+      aria-labelledby={labelledBy || undefined}
+      aria-label={labelledBy ? undefined : label}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -18,10 +23,10 @@ export function Dialog({ id = "detail", onClose, children }) {
         if (e.target === ref.current) onClose();
       }}
     >
-      <button className="close" aria-label="닫기" onClick={onClose}>
+      <button type="button" className="close" aria-label="닫기" onClick={onClose}>
         ×
       </button>
-      {children}
+      {content}
     </dialog>
   );
 }
