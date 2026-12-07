@@ -74,6 +74,11 @@ public class SmsLog {
     this.createdAt = createdAt;
   }
 
+  /** 업체로 보내기 직전. 이 상태를 먼저 커밋해 같은 문자를 두 번 보내지 않습니다. */
+  public void markSending() {
+    this.status = SmsStatus.SENDING;
+  }
+
   public void markSent(String providerMessageId, LocalDateTime sentAt) {
     this.status = SmsStatus.SENT;
     this.providerMessageId = providerMessageId;

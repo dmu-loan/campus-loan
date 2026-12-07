@@ -7,8 +7,8 @@ public interface SmsSender {
   boolean enabled();
 
   /**
-   * @return 업체 메시지 ID
-   * @throws SmsSendException 업체가 거절했거나 연결에 실패했을 때
+   * @return 업체 메시지 ID (업체가 접수한 경우에만 돌려줌)
+   * @throws SmsSendException 업체가 거절했거나, 연결에 실패했거나, 접수 응답 형식이 아닐 때
    */
   String send(String to, String text);
 

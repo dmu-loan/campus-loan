@@ -15,4 +15,7 @@ public interface SmsLogRepository extends JpaRepository<SmsLog, Long> {
       "select s from SmsLog s join fetch s.loan l join fetch l.request"
           + " where s.status = kr.ac.dongyang.loan.notification.SmsStatus.PENDING order by s.id")
   List<SmsLog> findPending(Limit limit);
+
+  /** 서버가 다시 켜질 때 SENDING으로 남은 문자 (보내는 도중 꺼진 경우) */
+  List<SmsLog> findByStatus(SmsStatus status);
 }

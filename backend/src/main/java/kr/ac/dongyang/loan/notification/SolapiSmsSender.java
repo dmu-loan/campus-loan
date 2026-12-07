@@ -33,6 +33,9 @@ public class SolapiSmsSender implements SmsSender {
 
   private static final String ENDPOINT = "https://api.solapi.com/messages/v4/send";
 
+  /** SOLAPI 정상 접수 코드 */
+  private static final String ACCEPTED = "2000";
+
   private final String apiKey;
   private final String apiSecret;
   private final String sender;
@@ -70,17 +73,33 @@ public class SolapiSmsSender implements SmsSender {
               .body(jsonMapper.writeValueAsString(body))
               .retrieve()
               .body(String.class);
-      JsonNode json = jsonMapper.readTree(response);
-      String statusCode = json.path("statusCode").asString("");
-      if (!statusCode.isEmpty() && !statusCode.equals("2000")) {
-        throw new SmsSendException(statusCode + " " + json.path("statusMessage").asString(""));
-      }
-      return json.path("messageId").asString(null);
+      return acceptedMessageId(jsonMapper.readTree(response));
     } catch (RestClientResponseException e) {
       throw new SmsSendException(e.getStatusCode().value() + " " + e.getResponseBodyAsString());
     } catch (RestClientException e) {
       throw new SmsSendException("SOLAPI 연결 실패: " + e.getMessage());
     }
+  }
+
+  /**
+   * 단건 발송 응답에서 접수된 메시지 ID를 꺼냅니다.
+   *
+   * <p>statusCode가 2000(정상 접수)이고 messageId가 있을 때만 접수로 봅니다. 그 밖의 응답은 SENT로 기록하지 않도록 예외를 던집니다.
+   */
+  static String acceptedMessageId(JsonNode json) {
+    String statusCode = json.path("statusCode").asString("");
+    if (!ACCEPTED.equals(statusCode)) {
+      throw new SmsSendException(
+          "SOLAPI 접수 실패: "
+              + (statusCode.isEmpty() ? "statusCode 없음" : statusCode)
+              + " "
+              + json.path("statusMessage").asString(""));
+    }
+    String messageId = json.path("messageId").asString("").strip();
+    if (messageId.isEmpty()) {
+      throw new SmsSendException("SOLAPI 응답에 messageId가 없습니다.");
+    }
+    return messageId;
   }
 
   String authorization() {

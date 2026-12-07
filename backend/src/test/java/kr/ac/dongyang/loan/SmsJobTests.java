@@ -142,6 +142,23 @@ class SmsJobTests {
   }
 
   @Test
+  void 보내는_도중_꺼져_SENDING으로_남은_문자는_다시_보내지_않고_실패로_정리한다() {
+    clock.set(at(12, 9, 10, 0));
+    Loan loan = loan(at(12, 9, 10, 0), at(12, 10, 17, 0));
+    smsService.queue(loan, SmsType.APPROVED);
+    log(loan, SmsType.APPROVED).markSending();
+
+    dispatcher.dispatchPending();
+    assertThat(sender.sent).isEmpty();
+
+    dispatcher.closeInterrupted();
+
+    SmsLog closed = log(loan, SmsType.APPROVED);
+    assertThat(closed.getStatus()).isEqualTo(SmsStatus.FAILED);
+    assertThat(closed.getErrorMessage()).isEqualTo("발송 결과를 확인하지 못해 다시 보내지 않음");
+  }
+
+  @Test
   void 발송_설정이_없으면_대기로_둔다() {
     clock.set(at(12, 9, 10, 0));
     Loan loan = loan(at(12, 9, 10, 0), at(12, 10, 17, 0));
