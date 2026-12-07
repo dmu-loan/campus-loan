@@ -2,12 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../../components/Dialog";
 import { ApprovalFields } from "./ApprovalFields";
 import { ReturnFields } from "./ReturnFields";
-import { approveApplication, readDetail, returnLoan } from "./processing";
+import {
+  approveApplication,
+  LoanInputError,
+  readDetail,
+  returnLoan,
+} from "./processing";
 
 export function ProcessingDialog({ resource, id, onClose, onSaved }) {
   const approval = resource === "applications";
   const [record, setRecord] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const [revision, setRevision] = useState(0);
   const [saving, setSaving] = useState(false);
   const lock = useRef(false);
@@ -18,7 +23,7 @@ export function ProcessingDialog({ resource, id, onClose, onSaved }) {
         if (!controller.signal.aborted) setRecord(value);
       })
       .catch((err) => {
-        if (!controller.signal.aborted) setError(err.message);
+        if (!controller.signal.aborted) setError(err);
       });
     return () => controller.abort();
   }, [resource, id, revision]);
@@ -29,7 +34,7 @@ export function ProcessingDialog({ resource, id, onClose, onSaved }) {
     lock.current = true;
     const fields = new FormData(event.currentTarget);
     setSaving(true);
-    setError("");
+    setError(null);
     try {
       if (approval) await approveApplication(id, fields);
       else await returnLoan(record, fields);
@@ -41,7 +46,7 @@ export function ProcessingDialog({ resource, id, onClose, onSaved }) {
             : "물품을 반납 처리했습니다.",
       );
     } catch (err) {
-      setError(err.message);
+      setError(err);
     } finally {
       lock.current = false;
       setSaving(false);
@@ -57,18 +62,20 @@ export function ProcessingDialog({ resource, id, onClose, onSaved }) {
       {!record && !error && <p role="status">불러오는 중입니다.</p>}
       {error && (
         <div>
-          <p role="alert">{error}</p>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => {
-              setRecord(null);
-              setError("");
-              setRevision((v) => v + 1);
-            }}
-          >
-            최신 정보 다시 조회
-          </button>
+          <p role="alert">{error.message}</p>
+          {!(error instanceof LoanInputError) && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                setRecord(null);
+                setError(null);
+                setRevision((v) => v + 1);
+              }}
+            >
+              최신 정보 다시 조회
+            </button>
+          )}
         </div>
       )}
       {record && (

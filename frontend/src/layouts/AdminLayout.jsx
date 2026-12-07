@@ -21,7 +21,6 @@ export function AdminLayout() {
   useEffect(() => setDetail(null), [pathname]);
   return (
     <>
-      {" "}
       <header>
         <div className="bar">
           <Brand />
