@@ -3,8 +3,13 @@ import { apiClient } from "../../../lib/apiClient.js";
 export async function loadMonth({ request }) {
   const month = new URL(request.url).searchParams.get("month");
   const path = "/api/admin/duty" + (month ? "?month=" + encodeURIComponent(month) : "");
-  const roster = await apiClient(path, { signal: request.signal });
-  return { roster, message: monthMessage(roster) };
+  try {
+    const roster = await apiClient(path, { signal: request.signal });
+    return { roster, message: monthMessage(roster) };
+  } catch (error) {
+    if (request.signal.aborted) throw error;
+    return { error: error.message };
+  }
 }
 
 export function monthMessage(roster) {

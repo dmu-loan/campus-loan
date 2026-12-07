@@ -111,6 +111,14 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: "duty",
+            handle: { title: pages.duty },
+            lazy: async () => {
+              const screen = await import("../features/admin/duty/DutyPage");
+              return { Component: screen.DutyPage, loader: screen.loadMonth };
+            },
+          },
+          {
             path: "requests",
             handle: { title: pages.requests },
             lazy: async () => {
