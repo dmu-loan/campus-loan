@@ -100,6 +100,53 @@ public class Loan {
     this.memo = memo == null ? "" : memo;
   }
 
+  /**
+   * 반납을 기록합니다. 기한이 지났으면 지각입니다. 받지 않은 항목은 돌려줄 것도 없으므로 무시합니다.
+   *
+   * @return 지각이면 true
+   */
+  public boolean markReturned(
+      LocalDateTime returnedAt, boolean depositReturned, boolean cardReturned) {
+    if (isReturned()) {
+      throw new IllegalStateException("이미 반납된 대여입니다: " + id);
+    }
+    this.returnedAt = returnedAt;
+    this.late = returnedAt.isAfter(dueAt);
+    settle(depositReturned, cardReturned);
+    return late;
+  }
+
+  /** 이번에 돌려준 항목만 반영합니다. 이미 돌려준 항목은 되돌리지 않습니다. */
+  public void settle(boolean depositReturned, boolean cardReturned) {
+    this.depositReturned |= depositReceived && depositReturned;
+    this.studentCardReturned |= studentCardReceived && cardReturned;
+  }
+
+  public void changeLate(boolean late) {
+    this.late = late;
+  }
+
+  public boolean isReturned() {
+    return returnedAt != null;
+  }
+
+  /** 받은 보증금·학생증을 모두 돌려줬는지 */
+  public boolean isSettled() {
+    return (!depositReceived || depositReturned) && (!studentCardReceived || studentCardReturned);
+  }
+
+  /** 반납 기한이 지났는데 아직 반납하지 않았는지 */
+  public boolean isOverdue(LocalDateTime now) {
+    return !isReturned() && now.isAfter(dueAt);
+  }
+
+  public LoanStatus status(LocalDateTime now) {
+    if (!isReturned()) {
+      return isOverdue(now) ? LoanStatus.OVERDUE : LoanStatus.RENTED;
+    }
+    return isSettled() ? LoanStatus.COMPLETED : LoanStatus.AWAITING_SETTLEMENT;
+  }
+
   public Long getId() {
     return id;
   }
