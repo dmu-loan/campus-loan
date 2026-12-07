@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLoaderData, useRevalidator, useRouteError } from "react-router-dom";
+import { useSearchParams, useLoaderData, useRevalidator, useRouteError } from "react-router-dom";
 import { Record } from "../components/Record";
 import { SearchBox } from "../components/SearchBox";
 import { formatDate } from "../../../utils/formatDate";
@@ -25,6 +25,8 @@ export function LoansPage() {
   const { revalidate, state } = useRevalidator();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
+  const [lateOnly, setLateOnly] = useState(false);
+  const [dates, setDates] = useSearchParams();
   const [selection, setSelection] = useState(null);
   const [notice, setNotice] = useState("");
   const matches = (values) =>
@@ -34,7 +36,7 @@ export function LoansPage() {
   );
   const records = loans.filter(
     (l) =>
-      (!filter || (filter === "late" ? l.late : l.status === filter)) &&
+      (!filter || l.status === filter) && (!lateOnly || l.late) &&
       matches([
         l.name,
         l.studentNo,
@@ -65,10 +67,30 @@ export function LoansPage() {
       ))}
       {!pending.length && <p className="empty">표시할 대기 신청이 없습니다.</p>}
       <h2>대여 기록</h2>
+      <form key={dates.toString()} onSubmit={(event) => {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        const from = fields.get("from");
+        const to = fields.get("to");
+        if (from && to && from > to) {
+          setNotice("종료일은 시작일 이후로 선택하세요.");
+          return;
+        }
+        setNotice("");
+        const next = new URLSearchParams();
+        if (from) next.set("from", from);
+        if (to) next.set("to", to);
+        setDates(next);
+      }}>
+        <label>승인 시작일<input type="date" name="from" defaultValue={dates.get("from") || ""} /></label>
+        <label>승인 종료일<input type="date" name="to" defaultValue={dates.get("to") || ""} /></label>
+        <button>기간 적용</button>
+      </form>
+      <label><input type="checkbox" checked={lateOnly} onChange={e => setLateOnly(e.target.checked)} /> 지각만 보기</label>
       <fieldset className="status-filter">
         <legend>처리 상태</legend>
         <div>
-          {Object.entries({ "": "전체", ...statusLabels, late: "지각" }).map(
+          {Object.entries({ "": "전체", ...statusLabels }).map(
             ([key, label]) => (
               <label key={key}>
                 <input
@@ -108,6 +130,7 @@ export function LoansPage() {
         <ProcessingDialog
           {...selection}
           onClose={() => setSelection(null)}
+          onCorrected={() => { setNotice("지각 여부를 정정했습니다."); revalidate(); }}
           onSaved={(message) => {
             setSelection(null);
             setNotice(message);

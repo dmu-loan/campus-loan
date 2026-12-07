@@ -1,14 +1,41 @@
-import { useOutletContext } from "react-router-dom";
+import { useLoaderData, useRevalidator, useRouteError } from "react-router-dom";
 import { Record } from "../components/Record";
 import { formatDate as fmt } from "../../../utils/formatDate";
 
+export function AuditError() {
+  const error = useRouteError();
+  const { revalidate, state } = useRevalidator();
+  return (
+    <section className="panel">
+      <h2>작업 이력을 불러오지 못했어요</h2>
+      <p role="alert">{error.message}</p>
+      <button disabled={state === "loading"} onClick={() => revalidate()}>
+        다시 조회
+      </button>
+    </section>
+  );
+}
+
 export function AuditPage() {
-  const { data } = useOutletContext();
-  return data.audit.map((a) => (
-    <Record
-      key={a.id}
-      title={a.detail}
-      info={fmt(a.happened) + " · " + a.actor}
-    />
-  ));
+  const rows = useLoaderData();
+  const { revalidate, state } = useRevalidator();
+  return (
+    <>
+      <section className="panel">
+        <h2>최근 작업 이력</h2>
+        <p>최근 200건을 최신순으로 표시합니다.</p>
+        <button disabled={state === "loading"} onClick={() => revalidate()}>
+          다시 조회
+        </button>
+      </section>
+      {rows.map((a) => (
+        <Record
+          key={a.id}
+          title={a.detail}
+          info={fmt(a.happenedAt) + " · " + (a.actor ?? "시스템")}
+        />
+      ))}
+      {!rows.length && <p className="empty">작업 이력이 없습니다.</p>}
+    </>
+  );
 }
