@@ -47,6 +47,9 @@ tasks.named('test') {
     useJUnitPlatform()
     // 테스트에서 최고 관리자 계정을 만들 때 쓰는 비밀번호 (.env보다 우선)
     systemProperty 'app.admin-password', 'test-master-password'
+    // 앱은 main에서 시간대를 서울로 고정하지만, 테스트는 실행 순서에 따라 DB 드라이버가 그 전에 초기화될 수 있습니다.
+    // CI(UTC)에서 날짜가 하루 밀리지 않도록 테스트 JVM도 처음부터 서울 시간으로 띄웁니다.
+    systemProperty 'user.timezone', 'Asia/Seoul'
 }
 
 // 코드 포맷 통일: ./gradlew spotlessApply 로 자동 정리, check 시 검사

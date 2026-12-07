@@ -1,5 +1,6 @@
 import { dashboardDemo } from "./dashboardDemo.js";
 import { createStudentSubmission } from "./studentSubmission.js";
+import { statsDemo } from "./statsDemo.js";
 
 // Vite 데모 서버 한 번의 실행 동안만 상태를 보관한다.
 export function createLoanDemo(seed) {
@@ -57,6 +58,8 @@ export function createLoanDemo(seed) {
   return function dispatch(method, target, body = {}) {
     const url = new URL(target, "http://localhost");
     const path = url.pathname;
+    if (method === "GET" && path === "/api/admin/stats")
+      return statsDemo(seed.home, loans, url.searchParams);
     if (path === "/api/applications" && method === "POST")
       return submitStudent(body);
     if (method === "GET" && path === "/api/admin/dashboard")
