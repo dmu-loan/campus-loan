@@ -4,6 +4,8 @@ import { formatDate } from "../../../utils/formatDate";
 
 export function ReturnFields({ loan }) {
   const settling = loan.status === "AWAITING_SETTLEMENT";
+  const depositDue = loan.depositReceived && !loan.depositReturned;
+  const cardDue = loan.cardReceived && !loan.cardReturned;
   return (
     <>
       <Rows
@@ -24,13 +26,14 @@ export function ReturnFields({ loan }) {
         <>
           <fieldset>
             <legend>이번에 돌려준 항목</legend>
-            {loan.depositReceived && !loan.depositReturned && (
+            {!depositDue && !cardDue && <p>반환할 보증금이나 학생증이 없습니다.</p>}
+            {depositDue && (
               <label className="check">
                 <input type="checkbox" name="depositReturned" />
                 보증금 반환
               </label>
             )}
-            {loan.cardReceived && !loan.cardReturned && (
+            {cardDue && (
               <label className="check">
                 <input type="checkbox" name="cardReturned" />
                 학생증 반환
