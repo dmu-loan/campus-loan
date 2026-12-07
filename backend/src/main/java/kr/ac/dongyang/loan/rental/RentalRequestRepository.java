@@ -17,4 +17,20 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
   @Query(
       "select r from RentalRequest r where r.borrower.studentNo = :studentNo and r.status = :status")
   List<RentalRequest> findForUpdateByStudentNoAndStatus(String studentNo, RequestStatus status);
+
+  /** 승인·취소할 때 신청 행을 잠가 두 관리자가 동시에 처리하지 못하게 합니다. */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select r from RentalRequest r where r.id = :id")
+  Optional<RentalRequest> findForUpdate(Long id);
+
+  /** 관리자 신청 목록: 상태별, 이름·학번 검색(q가 빈 문자열이면 전체), 신청 시각이 빠른 순 */
+  @Query(
+      "select r from RentalRequest r join fetch r.item"
+          + " where r.status = :status"
+          + " and (:q = '' or r.name like concat('%', :q, '%')"
+          + " or r.borrower.studentNo like concat('%', :q, '%'))"
+          + " order by r.createdAt asc, r.id asc")
+  List<RentalRequest> search(RequestStatus status, String q);
+
+  long countByStatus(RequestStatus status);
 }

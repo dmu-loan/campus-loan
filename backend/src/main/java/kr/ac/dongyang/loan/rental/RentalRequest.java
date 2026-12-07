@@ -14,7 +14,6 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import kr.ac.dongyang.loan.borrower.Borrower;
 import kr.ac.dongyang.loan.item.Item;
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -62,7 +61,7 @@ public class RentalRequest {
   @Column(name = "consent_at", nullable = false)
   private LocalDateTime consentAt;
 
-  @CreationTimestamp
+  /** 신청 시각. 다른 시각들과 같은 서버 시계(Clock) 기준으로 남기려고 동의 시각과 같은 값을 넣습니다. */
   @Column(name = "created_at", nullable = false, updatable = false)
   private LocalDateTime createdAt;
 
@@ -85,6 +84,28 @@ public class RentalRequest {
     this.faculty = faculty;
     this.department = department;
     this.consentAt = consentAt;
+    this.createdAt = consentAt;
+  }
+
+  public boolean isPending() {
+    return status == RequestStatus.PENDING;
+  }
+
+  public void approve() {
+    requirePending();
+    status = RequestStatus.APPROVED;
+  }
+
+  public void cancel(String reason) {
+    requirePending();
+    status = RequestStatus.CANCELED;
+    cancelReason = reason;
+  }
+
+  private void requirePending() {
+    if (!isPending()) {
+      throw new IllegalStateException("대기 중인 신청이 아닙니다: " + id);
+    }
   }
 
   public Long getId() {
