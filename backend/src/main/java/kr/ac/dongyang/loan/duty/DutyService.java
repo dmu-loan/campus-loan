@@ -112,14 +112,19 @@ public class DutyService {
     YearMonth ym = parseMonth(month);
     Optional<String> sheetId = sheetId();
     if (sheetId.isEmpty()) {
-      return new MonthlyDutyResponse(ym.toString(), false, List.of());
+      return new MonthlyDutyResponse(ym.toString(), false, false, List.of());
     }
-    Map<LocalDate, List<Slot>> days;
+    Optional<Map<LocalDate, List<Slot>>> loaded;
     try {
-      days = load(sheetId.get(), ym).orElse(Map.of());
+      loaded = load(sheetId.get(), ym);
     } catch (SheetUnavailableException e) {
       throw ApiException.conflict(UNREADABLE);
     }
+    if (loaded.isEmpty()) {
+      // 시트는 연결돼 있지만 그 달 탭이 없음
+      return new MonthlyDutyResponse(ym.toString(), true, false, List.of());
+    }
+    Map<LocalDate, List<Slot>> days = loaded.get();
     Map<String, Staff> byName = activeStaffByName();
     List<MonthlyDutyResponse.Day> result = new ArrayList<>();
     days.forEach(
@@ -138,20 +143,28 @@ public class DutyService {
             result.add(new MonthlyDutyResponse.Day(date, mapped));
           }
         });
-    return new MonthlyDutyResponse(ym.toString(), true, result);
+    return new MonthlyDutyResponse(ym.toString(), true, true, result);
   }
 
-  /** 시트 연결. 저장하기 전에 이번 달 탭을 한 번 읽어 공개돼 있는지 확인합니다. */
+  /**
+   * 시트 연결. 저장하기 전에 이번 달 탭을 한 번 읽어 공개돼 있는지, 당직표 형식인지 확인합니다.
+   *
+   * <p>이번 달 탭이 없으면 Google이 첫 번째 탭을 주므로, 받은 탭의 제목 달 기준으로 형식을 확인합니다.
+   */
   public void connect(String input, AdminPrincipal admin) {
     Matcher matcher = SHEET_INPUT.matcher(input.strip());
     if (!matcher.matches()) {
       throw ApiException.badRequest("Google Sheets 공유 주소나 문서 ID 형식이 아닙니다.");
     }
     String sheetId = matcher.group(1);
+    String csv;
     try {
-      fetcher.fetchCsv(sheetId, tabName(YearMonth.now(clock)));
+      csv = fetcher.fetchCsv(sheetId, tabName(YearMonth.now(clock)));
     } catch (SheetUnavailableException e) {
       throw ApiException.conflict("시트를 읽을 수 없습니다. \"링크가 있는 모든 사용자 보기\"로 공개했는지 확인해 주세요.");
+    }
+    if (!DutySheetParser.isDutySheet(CsvReader.read(csv))) {
+      throw ApiException.conflict("당직표 형식이 아닙니다. 탭 제목(예: 2026년 11월)과 일~토 달력 칸에 날짜가 있는지 확인해 주세요.");
     }
     transaction.executeWithoutResult(
         status -> {

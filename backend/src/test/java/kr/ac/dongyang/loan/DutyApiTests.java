@@ -58,6 +58,7 @@ class DutyApiTests extends AdminApiTestSupport {
     getJson("/api/admin/duty")
         .andExpect(jsonPath("$.month").value("2026-11"))
         .andExpect(jsonPath("$.sheetConnected").value(false))
+        .andExpect(jsonPath("$.monthAvailable").value(false))
         .andExpect(jsonPath("$.days.length()").value(0));
   }
 
@@ -78,14 +79,17 @@ class DutyApiTests extends AdminApiTestSupport {
     getJson("/api/admin/duty?month=2026-11")
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.sheetConnected").value(true))
+        .andExpect(jsonPath("$.monthAvailable").value(true))
         .andExpect(jsonPath("$.days[*].date", contains("2026-11-02")))
         .andExpect(jsonPath("$.days[0].slots[*].name", contains("담당임원A", "외부인", "담당임원B")))
         .andExpect(jsonPath("$.days[0].slots[0].staffId").value(staff.getId()))
         .andExpect(jsonPath("$.days[0].slots[1].staffId").isEmpty())
         .andExpect(jsonPath("$.days[0].slots[2].label").value("당직 2"));
-    // 12월 탭이 없으면 Google이 첫 탭(11월)을 주므로 빈 목록
-    sheets.tabs.put(SHEET_ID + "|12월", NOVEMBER);
-    getJson("/api/admin/duty?month=2026-12").andExpect(jsonPath("$.days.length()").value(0));
+    // 12월 탭이 없으면 Google이 첫 탭(11월)을 주므로, 시트는 연결돼 있지만 그 달은 없음
+    getJson("/api/admin/duty?month=2026-12")
+        .andExpect(jsonPath("$.sheetConnected").value(true))
+        .andExpect(jsonPath("$.monthAvailable").value(false))
+        .andExpect(jsonPath("$.days.length()").value(0));
     getJson("/api/admin/duty?month=2026-13").andExpect(status().isBadRequest());
   }
 
@@ -116,6 +120,19 @@ class DutyApiTests extends AdminApiTestSupport {
     putJson("/api/admin/duty/source", "{\"sheet\":\"1PrivateSheetIdThatCannotBeRead000\"}")
         .andExpect(status().isConflict());
     putJson("/api/admin/duty/source", "{\"sheet\":\"\"}").andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void 읽을_수_있어도_당직표_형식이_아니면_연결하지_않는다() throws Exception {
+    String other = "1OtherPublicSheetNotADutyRoster000000";
+    sheets.tabs.put(other + "|11월", "\"이름\",\"전화번호\"\n\"홍길동\",\"01012345678\"\n");
+
+    putJson("/api/admin/duty/source", "{\"sheet\":\"" + other + "\"}")
+        .andExpect(status().isConflict())
+        .andExpect(
+            jsonPath("$.message")
+                .value("당직표 형식이 아닙니다. 탭 제목(예: 2026년 11월)과 일~토 달력 칸에 날짜가 있는지 확인해 주세요."));
+    getJson("/api/admin/duty").andExpect(jsonPath("$.sheetConnected").value(false));
   }
 
   /** 시트 ID|탭 이름 → CSV. 없는 시트는 읽을 수 없음, 없는 탭은 첫 탭(11월)을 돌려줌 (Google과 같음) */

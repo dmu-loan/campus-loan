@@ -65,4 +65,14 @@ class DutySheetParserTests {
     assertThat(CsvReader.read("\"a,b\",\"c\nd\",\"e\"\"f\"\r\nx,y"))
         .containsExactly(List.of("a,b", "c\nd", "e\"f"), List.of("x", "y"));
   }
+
+  @Test
+  void 제목과_요일에_맞는_날짜가_한_주_이상_있어야_당직표로_본다() {
+    assertThat(DutySheetParser.titleMonth(CsvReader.read(NOVEMBER)))
+        .contains(YearMonth.of(2026, 11));
+    assertThat(DutySheetParser.isDutySheet(CsvReader.read(NOVEMBER))).isTrue();
+    assertThat(DutySheetParser.isDutySheet(List.of(List.of("이름", "전화번호")))).isFalse();
+    assertThat(DutySheetParser.isDutySheet(List.of(List.of("2026년 11월"), List.of("1", "2"))))
+        .isFalse();
+  }
 }

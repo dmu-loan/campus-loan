@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 달력 형식 당직표를 읽습니다.
@@ -29,6 +31,11 @@ import java.util.TreeMap;
 final class DutySheetParser {
 
   static final int NAME_ROWS = 2;
+
+  /** 당직표로 인정할 최소 날짜 칸 수 (한 주) */
+  static final int MIN_DATE_CELLS = 7;
+
+  private static final Pattern TITLE = Pattern.compile("(\\d{4})년(\\d{1,2})월");
 
   private DutySheetParser() {}
 
@@ -67,6 +74,39 @@ final class DutySheetParser {
       }
     }
     return Optional.of(days);
+  }
+
+  /** 처음 네 줄에서 "2026년 11월" 같은 제목을 찾아 그 달을 돌려줍니다. */
+  static Optional<YearMonth> titleMonth(List<List<String>> grid) {
+    return grid.stream()
+        .limit(4)
+        .flatMap(List::stream)
+        .map(c -> TITLE.matcher(compact(c)))
+        .filter(Matcher::matches)
+        .filter(m -> Integer.parseInt(m.group(2)) >= 1 && Integer.parseInt(m.group(2)) <= 12)
+        .map(m -> YearMonth.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))))
+        .findFirst();
+  }
+
+  /**
+   * 당직표 형식인지 확인합니다: 제목(예: 2026년 11월)이 있고, 그 달의 날짜가 요일 칸에 맞게 한 주 이상 있어야 합니다.
+   *
+   * <p>이름은 아직 비어 있어도 됩니다.
+   */
+  static boolean isDutySheet(List<List<String>> grid) {
+    Optional<YearMonth> month = titleMonth(grid);
+    if (month.isEmpty()) {
+      return false;
+    }
+    int dates = 0;
+    for (int row = 0; row < grid.size(); row++) {
+      for (int col = 1; col <= 7; col++) {
+        if (dateAt(grid, row, col, month.get()).isPresent()) {
+          dates++;
+        }
+      }
+    }
+    return dates >= MIN_DATE_CELLS;
   }
 
   /** 이름 비교용: 유니코드 정규화 후 공백 제거 */
