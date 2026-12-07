@@ -75,10 +75,7 @@ const adminPages = {
     Component: (await import("../features/admin/operations/SettingsPage"))
       .SettingsPage,
   }),
-  staff: async () => ({
-    Component: (await import("../features/admin/operations/StaffPage"))
-      .StaffPage,
-  }),
+
   audit: async () => ({
     Component: (await import("../features/admin/operations/AuditPage"))
       .AuditPage,
@@ -129,6 +126,14 @@ export const router = createBrowserRouter([
             lazy: async () => {
               const screen = await import("../features/admin/requests/RequestsPage");
               return { Component: screen.RequestsPage, loader: screen.loadHistory };
+            },
+          },
+          {
+            path: "staff",
+            handle: { title: pages.staff },
+            lazy: async () => {
+              const screen = await import("../features/admin/operations/StaffPage");
+              return { Component: screen.StaffPage, loader: screen.loadStaff, ErrorBoundary: screen.StaffError };
             },
           },
           {
