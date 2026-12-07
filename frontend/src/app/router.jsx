@@ -3,6 +3,7 @@ import { pages } from "../features/admin/navigation";
 import { apiClient } from "../lib/apiClient";
 import {
   createBrowserRouter,
+  useRouteError,
   Outlet,
   ScrollRestoration,
   Link,
@@ -13,6 +14,7 @@ import { ApplicationPage } from "../features/student/application/ApplicationPage
 import { GuidePage } from "../features/student/guide/GuidePage";
 import { ContactPage } from "../features/student/guide/ContactPage";
 import { HoursPage } from "../features/student/guide/HoursPage";
+import {loadLogin,requireSession} from "../features/auth/session";
 import { LoginPage } from "../features/auth/LoginPage";
 
 function Root() {
@@ -32,6 +34,15 @@ function LoadError() {
   return (
     <main>
       <p role="alert">화면을 불러오지 못했습니다. 새로고침해 주세요.</p>
+    </main>
+  );
+}
+function AuthLoadError() {
+  const error = useRouteError();
+  return (
+    <main className="narrow">
+      <p role="alert">{error?.message || "로그인 상태를 확인할 수 없어요."}</p>
+      <button onClick={() => window.location.reload()}>다시 조회</button>
     </main>
   );
 }
@@ -79,6 +90,11 @@ export const router = createBrowserRouter([
       },
       {
         path: "admin",
+        loader: requireSession,
+        // 관리자 메뉴를 이동할 때 변경된 세션 권한을 상단과 하위 화면에 반영한다.
+        shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>
+          currentUrl.pathname !== nextUrl.pathname || defaultShouldRevalidate,
+        ErrorBoundary: AuthLoadError,
         lazy: async () => ({
           Component: (await import("../layouts/AdminLayout")).AdminLayout,
         }),
@@ -149,7 +165,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: "admin/login", Component: LoginPage },
+      { path: "admin/login", Component: LoginPage, loader: loadLogin, ErrorBoundary: AuthLoadError },
       { path: "*", Component: NotFound },
     ],
   },

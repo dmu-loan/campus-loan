@@ -18,6 +18,6 @@ export async function loadHistory({ request }) {
     return { status, rows };
   } catch (error) {
     if (request.signal.aborted) throw error;
-    return { status, rows: null };
+    return { status, rows: null, message: error.status === 403 ? error.message : null };
   }
 }
