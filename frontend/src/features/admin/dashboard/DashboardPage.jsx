@@ -2,16 +2,18 @@ import { Link, useLoaderData, useOutletContext, useRevalidator, useRouteError } 
 import { Pair } from "../../../components/Pair";
 import { formatDate } from "../../../utils/formatDate";
 import { Record } from "../components/Record";
+import { LoadErrorPanel } from "../components/LoadErrorPanel";
 import { pages, adminPath } from "../navigation";
 export { loadDashboard } from "./loadDashboard";
 
 export function DashboardError() {
   const error = useRouteError();
   const { revalidate, state } = useRevalidator();
-  return <section>
-    <p role="alert">{error?.message || "대시보드를 조회할 수 없어요."}</p>
-    <button disabled={state === "loading"} onClick={revalidate}>다시 조회</button>
-  </section>;
+  return <LoadErrorPanel
+    message={error?.message || "대시보드를 조회할 수 없어요."}
+    busy={state === "loading"}
+    onRetry={revalidate}
+  />;
 }
 
 export function DashboardPage() {
@@ -34,10 +36,11 @@ export function DashboardPage() {
         </div>)}
       </div>
       <h2>최근 대기 신청</h2>
-      {recent === null ? <section>
-        <p role="alert">대기 신청을 조회할 수 없어요.</p>
-        <button onClick={revalidate} disabled={state === "loading"}>다시 조회</button>
-      </section> : recent.length === 0 ? <p className="empty">대기 중인 신청이 없습니다.</p> :
+      {recent === null ? <LoadErrorPanel
+        message="대기 신청을 조회할 수 없어요."
+        busy={state === "loading"}
+        onRetry={revalidate}
+      /> : recent.length === 0 ? <p className="empty">대기 중인 신청이 없습니다.</p> :
         recent.map((row) => <Record key={row.id} title={row.itemTitle + " · " + row.name}
           info={row.studentNo + " · " + formatDate(row.createdAt)}>
           <button onClick={() => setDetail({title: "신청 상세", rows: [
