@@ -1,3 +1,4 @@
+import { applicationUnavailable } from "./itemAvailability";
 import { Fragment, useRef, useState } from "react";
 import {
   Link,
@@ -16,6 +17,7 @@ export function ApplicationPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const [profile] = useState(readProfile);
+  const [pickupNote, setPickupNote] = useState("");
   const saved = Boolean(profile);
   const token = useRef(null);
   const submitting = useRef(false);
@@ -58,6 +60,12 @@ export function ApplicationPage() {
       move(2);
       return;
     }
+    const unavailable = applicationUnavailable(item, home);
+    if (unavailable && !token.current) {
+      notify(unavailable);
+      move(2);
+      return;
+    }
     if (step === 2) {
       move(3);
       return;
@@ -93,6 +101,7 @@ export function ApplicationPage() {
     } catch {
       notify("이 기기에 신청 정보를 저장할 수 없습니다.");
     }
+    setPickupNote(item.pickupNote || "");
     setForm({});
     move(4);
   }
@@ -107,7 +116,7 @@ export function ApplicationPage() {
     setRemember(false);
     setForm({ item: form.item, consent: false });
   }
-  if (!home.open)
+  if (!home.open && step !== 4 && !token.current)
     return (
       <section className="panel">
         <h1>대여 신청이 마감됐어요</h1>
@@ -121,7 +130,9 @@ export function ApplicationPage() {
     return (
       <section className="panel receipt">
         <h1>대여 신청이 접수됐어요</h1>
-        <p>관리자가 신청을 확인하면 물품을 받을 수 있어요.</p>
+        <p>운영 시간에 3호관 1층 112호 총학생회실을 방문해 주세요. 담당자가 신청 내역을 확인한 뒤 물품을 드립니다.</p>
+        <p>신청 안내에서 확인한 보증금과 실물 신분증을 준비해 주세요.</p>
+        {pickupNote && <p>{pickupNote}</p>}
         <Link to="/" className="btn primary wide">
           홈으로
         </Link>

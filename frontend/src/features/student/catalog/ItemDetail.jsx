@@ -1,10 +1,12 @@
+import { applicationUnavailable } from "../application/itemAvailability";
 import { useNavigate } from "react-router-dom";
 import { Dialog } from "../../../components/Dialog";
 import { Pair } from "../../../components/Pair";
 import { ItemImage } from "./ItemImage";
 import { dueLabel } from "./items";
-export function ItemDetail({ item, open, onClose }) {
+export function ItemDetail({ item, home, onClose }) {
   const navigate = useNavigate();
+  const unavailable = applicationUnavailable(item, home);
   return (
     <Dialog onClose={onClose}>
       <ItemImage item={item} />
@@ -20,12 +22,12 @@ export function ItemDetail({ item, open, onClose }) {
       {item.pickupNote && <p className="pickup-note">{item.pickupNote}</p>}
       <button
         className="primary wide"
-        disabled={!open || !item.available}
+        disabled={Boolean(unavailable)}
         onClick={() => {
           navigate("/apply", { state: { itemId: item.id } });
         }}
       >
-        이 물품 대여하기
+        {unavailable || "이 물품 대여하기"}
       </button>
       <p id="modalError" className="error" role="alert" />
     </Dialog>
