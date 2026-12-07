@@ -84,8 +84,11 @@ export function ApplicantFormStep({
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
           />
-          이 기기에 신청 정보 저장
+          이 기기에 학부·학과 저장
         </label>
+        <p className="hint">
+          학번, 이름, 전화번호는 저장하지 않습니다. 공용 기기에서는 선택하지 마세요.
+        </p>
         {remember && (
           <button type="button" onClick={onClear}>
             저장 정보 삭제
