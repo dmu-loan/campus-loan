@@ -1,7 +1,7 @@
 // 같은 출처의 Spring 엔드포인트에 세션 쿠키와 CSRF 토큰을 전달한다.
 export async function apiClient(path, options = {}) {
   const url = new URL(path, window.location.origin);
-  if (url.origin !== window.location.origin)
+  if (!["http:", "https:"].includes(url.protocol) || url.origin !== window.location.origin)
     throw new Error("다른 출처의 API 주소입니다.");
   const headers = new Headers(options.headers);
   if (
@@ -22,6 +22,8 @@ export async function apiClient(path, options = {}) {
     ...options,
     headers,
     credentials: "include",
+    mode: "same-origin",
+    redirect: "error",
   });
   const type = response.headers.get("content-type") || "";
   const body =
