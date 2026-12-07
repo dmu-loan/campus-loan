@@ -2,26 +2,33 @@ import { apiClient } from "../../../lib/apiClient.js";
 
 const base = "/api/admin/";
 
-export async function loadSettings({ request }) {
+export async function loadSettings({ request }, get = apiClient) {
   const params = new URL(request.url).searchParams;
   const year = params.get("year") || new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Asia/Seoul" }).format(new Date());
   const includePast = params.get("includePast") === "true";
   const options = { signal: request.signal };
   const [policy, closures, holidays] = await Promise.all([
-    apiClient(base + "policy", options),
-    apiClient(base + "closures?includePast=" + includePast, options),
-    apiClient(base + "holidays?year=" + encodeURIComponent(year), options)
+    get(base + "policy", options),
+    get(base + "closures?includePast=" + includePast, options),
+    Promise.resolve().then(() => get(base + "holidays?year=" + encodeURIComponent(year), options))
       .then((rows) => ({ rows }), (error) => ({ error: error.message })),
   ]);
   return { policy, closures, holidays, year, includePast };
 }
 
+function timeValue(value) {
+  if (typeof value !== "string" || !/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(value)) return null;
+  return value.length === 5 ? value + ":00" : value;
+}
+
 export function policyFields(form) {
   const weekdays = form.getAll("weekday").map(Number);
-  const opens = form.get("opens");
-  const closes = form.get("closes");
-  const applyCutoff = form.get("applyCutoff");
+  const opens = timeValue(form.get("opens"));
+  const closes = timeValue(form.get("closes"));
+  const applyCutoff = timeValue(form.get("applyCutoff"));
   if (!weekdays.length) throw new Error("운영 요일을 하나 이상 선택해 주세요.");
+  if (weekdays.some((day) => !Number.isInteger(day) || day < 1 || day > 7) || new Set(weekdays).size !== weekdays.length)
+    throw new Error("운영 요일은 중복 없이 선택해 주세요.");
   if (!opens || !closes || !applyCutoff || opens >= closes || applyCutoff < opens || applyCutoff > closes)
     throw new Error("운영 시작·종료 시각과 그 사이의 신청 마감 시각을 확인해 주세요.");
   return { weekdays, opens, closes, applyCutoff, useHolidays: form.has("useHolidays") };
@@ -36,15 +43,15 @@ export function closureFields(form) {
   return { startsOn, endsOn, reason };
 }
 
-export async function changeSettings({ request }) {
+export async function changeSettings({ request }, send = apiClient) {
   const form = await request.formData();
   const intent = form.get("intent");
   try {
     if (intent === "remove") {
-      await apiClient(base + "closures/" + encodeURIComponent(form.get("id")), { method: "DELETE" });
+      await send(base + "closures/" + encodeURIComponent(form.get("id")), { method: "DELETE" });
     } else if (intent === "policy" || intent === "closure") {
       const policy = intent === "policy";
-      await apiClient(base + (policy ? "policy" : "closures"), {
+      await send(base + (policy ? "policy" : "closures"), {
         method: policy ? "PUT" : "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(policy ? policyFields(form) : closureFields(form)),
       });
