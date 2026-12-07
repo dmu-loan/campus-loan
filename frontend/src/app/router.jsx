@@ -3,6 +3,7 @@ import { pages } from "../features/admin/navigation";
 import { apiClient } from "../lib/apiClient";
 import {
   createBrowserRouter,
+  useRouteError,
   Outlet,
   ScrollRestoration,
   Link,
@@ -13,6 +14,7 @@ import { ApplicationPage } from "../features/student/application/ApplicationPage
 import { GuidePage } from "../features/student/guide/GuidePage";
 import { ContactPage } from "../features/student/guide/ContactPage";
 import { HoursPage } from "../features/student/guide/HoursPage";
+import {loadLogin,requireSession} from "../features/auth/session";
 import { LoginPage } from "../features/auth/LoginPage";
 
 function Root() {
@@ -35,6 +37,15 @@ function LoadError() {
     </main>
   );
 }
+function AuthLoadError() {
+  const error = useRouteError();
+  return (
+    <main className="narrow">
+      <p role="alert">{error?.message || "로그인 상태를 확인할 수 없어요."}</p>
+      <button onClick={() => window.location.reload()}>다시 조회</button>
+    </main>
+  );
+}
 function NotFound() {
   return (
     <main className="narrow">
@@ -44,17 +55,9 @@ function NotFound() {
   );
 }
 const adminPages = {
-  overview: async () => ({
-    Component: (await import("../features/admin/dashboard/DashboardPage"))
-      .DashboardPage,
-  }),
   stock: async () => ({
     Component: (await import("../features/admin/inventory/StockPage"))
       .StockPage,
-  }),
-  people: async () => ({
-    Component: (await import("../features/admin/borrowers/BorrowersPage"))
-      .BorrowersPage,
   }),
   settings: async () => ({
     Component: (await import("../features/admin/operations/SettingsPage"))
@@ -63,10 +66,6 @@ const adminPages = {
   staff: async () => ({
     Component: (await import("../features/admin/operations/StaffPage"))
       .StaffPage,
-  }),
-  audit: async () => ({
-    Component: (await import("../features/admin/operations/AuditPage"))
-      .AuditPage,
   }),
 };
 export const router = createBrowserRouter([
@@ -87,10 +86,23 @@ export const router = createBrowserRouter([
       },
       {
         path: "admin",
+        loader: requireSession,
+        // 관리자 메뉴를 이동할 때 변경된 세션 권한을 상단과 하위 화면에 반영한다.
+        shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>
+          currentUrl.pathname !== nextUrl.pathname || defaultShouldRevalidate,
+        ErrorBoundary: AuthLoadError,
         lazy: async () => ({
           Component: (await import("../layouts/AdminLayout")).AdminLayout,
         }),
         children: [
+          {
+            index: true,
+            handle: { title: pages.overview },
+            lazy: async () => {
+              const screen = await import("../features/admin/dashboard/DashboardPage");
+              return { Component: screen.DashboardPage, loader: screen.loadDashboard, ErrorBoundary: screen.DashboardError };
+            },
+          },
           {
             path: "loans",
             handle: { title: pages.loans },
@@ -107,11 +119,34 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: "people",
+            handle: { title: pages.people },
+            lazy: async () => {
+              const screen = await import("../features/admin/borrowers/BorrowersPage");
+              return { Component: screen.BorrowersPage, loader: screen.loadBorrowers, action: screen.changeBorrower, ErrorBoundary: screen.LoadError };
+            },
+          },
+          {
             path: "requests",
             handle: { title: pages.requests },
             lazy: async () => {
               const screen = await import("../features/admin/requests/RequestsPage");
               return { Component: screen.RequestsPage, loader: screen.loadHistory };
+            },
+          },
+          {
+            path: "audit",
+            handle: { title: pages.audit },
+            lazy: async () => {
+              const [screen, api] = await Promise.all([
+                import("../features/admin/operations/AuditPage"),
+                import("../features/admin/operations/auditApi"),
+              ]);
+              return {
+                Component: screen.AuditPage,
+                loader: api.loadAudit,
+                ErrorBoundary: screen.AuditError,
+              };
             },
           },
           {
@@ -141,7 +176,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: "admin/login", Component: LoginPage },
+      { path: "admin/login", Component: LoginPage, loader: loadLogin, ErrorBoundary: AuthLoadError },
       { path: "*", Component: NotFound },
     ],
   },

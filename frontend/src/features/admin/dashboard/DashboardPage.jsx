@@ -1,84 +1,65 @@
-import { useOutletContext } from "react-router-dom";
+import { Link, useLoaderData, useOutletContext, useRevalidator, useRouteError } from "react-router-dom";
 import { Pair } from "../../../components/Pair";
-import { RequestList } from "../requests/RequestList";
-import { requestDetail } from "../requests/requestDetail";
-import { Link } from "react-router-dom";
+import { formatDate } from "../../../utils/formatDate";
+import { Record } from "../components/Record";
 import { pages, adminPath } from "../navigation";
-import { summarizeWeek, loanStatus } from "./summary";
-function Metrics({ rows }) {
-  return (
-    <div className="metrics">
-      {rows.map(([k, v]) => (
-        <div className="card metric" key={k}>
-          <small>{k}</small>
-          <strong>{v}</strong>
-        </div>
-      ))}
-    </div>
-  );
+export { loadDashboard } from "./loadDashboard";
+
+export function DashboardError() {
+  const error = useRouteError();
+  const { revalidate, state } = useRevalidator();
+  return <section>
+    <p role="alert">{error?.message || "대시보드를 조회할 수 없어요."}</p>
+    <button disabled={state === "loading"} onClick={revalidate}>다시 조회</button>
+  </section>;
 }
+
 export function DashboardPage() {
-  const { data, setDetail } = useOutletContext();
-  const { home, loans } = data,
-    day = home.now.slice(0, 10),
-    week = summarizeWeek(home, loans),
-    most = week.items[0];
+  const { dashboard, recent } = useLoaderData();
+  const { setDetail } = useOutletContext();
+  const { revalidate, state } = useRevalidator();
+  const { week, now } = dashboard;
+  const today = week.daily.find(({ date }) => date === now.slice(0, 10));
+  const most = week.items[0];
   return (
     <>
-      <Metrics
-        rows={[
-          ["오늘 신청", data.todayRequests],
-          ["신청 대기", data.requests.length],
-          [
-            "반환 대기",
-            loans.filter((l) => loanStatus(l) === "반환 대기").length,
-          ],
-          ["현재 대여 중", loans.filter((l) => !l.returned).length],
-          ["오늘 승인", loans.filter((l) => l.issued.startsWith(day)).length],
-          [
-            "기한 경과",
-            loans.filter((l) => !l.returned && l.due < home.now).length,
-          ],
-        ]}
-      />
-      <h2>최근 신청</h2>
-      <RequestList
-        list={data.requests.slice(0, 5)}
-        open={(r) => setDetail(requestDetail(r, data.units))}
-      />
+      <small>{formatDate(now)} 기준</small>
+      <div className="metrics">
+        {[
+          ["오늘 신청", dashboard.todayApplications], ["신청 대기", dashboard.pendingApplications],
+          ["반환 대기", dashboard.awaitingSettlement], ["현재 대여 중", dashboard.rentedLoans],
+          ["오늘 승인", today?.count ?? "—"], ["기한 경과", dashboard.overdueLoans],
+        ].map(([label, count]) => <div className="card metric" key={label}>
+          <small>{label}</small><strong>{count}</strong>
+        </div>)}
+      </div>
+      <h2>최근 대기 신청</h2>
+      {recent === null ? <section>
+        <p role="alert">대기 신청을 조회할 수 없어요.</p>
+        <button onClick={revalidate} disabled={state === "loading"}>다시 조회</button>
+      </section> : recent.length === 0 ? <p className="empty">대기 중인 신청이 없습니다.</p> :
+        recent.map((row) => <Record key={row.id} title={row.itemTitle + " · " + row.name}
+          info={row.studentNo + " · " + formatDate(row.createdAt)}>
+          <button onClick={() => setDetail({title: "신청 상세", rows: [
+            ["물품", row.itemTitle], ["신청자", row.name], ["학번", row.studentNo],
+            ["소속", [row.faculty, row.department].filter(Boolean).join(" / ")],
+            ["전화번호", row.phone], ["신청 시각", formatDate(row.createdAt)],
+          ]})}>신청 상세</button>
+        </Record>)}
       <section className="panel week-report">
         <h2>최근 7일 대여 현황</h2>
-        <Pair
-          label="최다 대여 물품"
-          value={
-            most?.count
-              ? most.name + " · " + most.count + "건"
-              : "대여 기록 없음"
-          }
-        />
+        <Pair label="최다 대여 물품" value={most?.count ? most.title + " · " + most.count + "건" : "대여 기록 없음"} />
         <div className="week">
-          {week.daily.map(([d, n]) => (
-            <div key={d}>
-              <strong>{n}</strong>
-              <small>{d.slice(5)}</small>
-            </div>
-          ))}
+          {week.daily.map(({date, count}) => <div key={date}><strong>{count}</strong><small>{date.slice(5)}</small></div>)}
         </div>
         <details>
           <summary>물품별 승인 건수</summary>
-          {week.items.map((i, n) => (
-            <Pair key={n} label={i.name} value={i.count + "건"} />
-          ))}
+          {week.items.map(({itemId, title, count}) => <Pair key={itemId} label={title} value={count + "건"} />)}
         </details>
       </section>
       <h2>업무 바로가기</h2>
-      <div className="chips">
-        {["requests", "loans", "stock", "stats"].map((k) => (
-          <Link key={k} className="btn" to={adminPath(k)}>
-            {pages[k]}
-          </Link>
-        ))}
-      </div>
+      <div className="chips">{["requests", "loans", "stock", "stats"].map((key) =>
+        <Link key={key} className="btn" to={adminPath(key)}>{pages[key]}</Link>)}</div>
     </>
   );
 }

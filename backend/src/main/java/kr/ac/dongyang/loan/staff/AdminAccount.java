@@ -60,6 +60,17 @@ public class AdminAccount {
     this.sessionKey = UUID.randomUUID().toString();
   }
 
+  /** 비밀번호를 바꾸고 세션 키를 새로 만들어, 이 계정의 기존 로그인을 모두 끊습니다. */
+  public void changePassword(String passwordHash) {
+    this.passwordHash = passwordHash;
+    this.sessionKey = UUID.randomUUID().toString();
+  }
+
+  /** 로그인할 수 있는 계정인지. 비활성화된 임원의 계정은 로그인할 수 없습니다. */
+  public boolean canLogin() {
+    return staff == null || staff.isActive();
+  }
+
   public Long getId() {
     return id;
   }

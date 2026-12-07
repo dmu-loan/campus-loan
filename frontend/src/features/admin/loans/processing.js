@@ -12,9 +12,15 @@ export const statusLabels = {
 
 export async function loadProcessing({ request }) {
   const options = { signal: request.signal };
+  const query = new URLSearchParams();
+  const route = new URL(request.url);
+  for (const field of ["from", "to"]) {
+    const value = route.searchParams.get(field);
+    if (value) query.set(field, value);
+  }
   const [applications, loans] = await Promise.all([
     apiClient(base + "/applications?status=PENDING", options),
-    apiClient(base + "/loans", options),
+    apiClient(base + "/loans" + (query.size ? "?" + query : ""), options),
   ]);
   if (!Array.isArray(applications) || !Array.isArray(loans))
     throw new Error("관리자 대여 목록 응답을 확인해 주세요.");
@@ -65,6 +71,21 @@ export function returnLoan(loan, fields) {
   return post("/loans/" + loan.id + (settling ? "/settle" : "/return"), {
     depositReturned,
     cardReturned,
+  });
+}
+
+export function correctLate(loan, fields) {
+  const reason = String(fields.get("reason") || "").trim();
+  if (!loan.returnedAt) throw new LoanInputError("반납한 대여만 정정할 수 있습니다.");
+  if (!reason || reason.length > 180) throw new LoanInputError("정정 사유를 1~180자로 입력하세요.");
+  return apiClient(base + "/loans/" + loan.id + "/late", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ late: !loan.late, reason }),
+  }).then((saved) => {
+    if (saved?.id !== loan.id || saved.late !== !loan.late)
+      throw new Error("정정 결과를 확인할 수 없습니다. 최신 정보를 다시 조회하세요.");
+    return saved;
   });
 }
 

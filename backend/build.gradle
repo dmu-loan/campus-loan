@@ -45,6 +45,8 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // 테스트에서 최고 관리자 계정을 만들 때 쓰는 비밀번호 (.env보다 우선)
+    systemProperty 'app.admin-password', 'test-master-password'
 }
 
 // 코드 포맷 통일: ./gradlew spotlessApply 로 자동 정리, check 시 검사

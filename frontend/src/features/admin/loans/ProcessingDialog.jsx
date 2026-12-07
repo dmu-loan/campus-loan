@@ -4,12 +4,13 @@ import { ApprovalFields } from "./ApprovalFields";
 import { ReturnFields } from "./ReturnFields";
 import {
   approveApplication,
+  correctLate,
   LoanInputError,
   readDetail,
   returnLoan,
 } from "./processing";
 
-export function ProcessingDialog({ resource, id, onClose, onSaved }) {
+export function ProcessingDialog({ resource, id, onClose, onSaved, onCorrected }) {
   const approval = resource === "applications";
   const [record, setRecord] = useState(null);
   const [error, setError] = useState(null);
@@ -36,6 +37,12 @@ export function ProcessingDialog({ resource, id, onClose, onSaved }) {
     setSaving(true);
     setError(null);
     try {
+      if (fields.has("reason")) {
+        const saved = await correctLate(record, fields);
+        setRecord(saved);
+        onCorrected();
+        return;
+      }
       if (approval) await approveApplication(id, fields);
       else await returnLoan(record, fields);
       onSaved(
@@ -77,6 +84,16 @@ export function ProcessingDialog({ resource, id, onClose, onSaved }) {
             </button>
           )}
         </div>
+      )}
+      {record?.returnedAt && !approval && (
+        <form key={String(record.late)} onSubmit={submit}>
+          <fieldset disabled={saving}>
+            <legend>지각 여부 정정</legend>
+            <p>현재 기록 · {record.late ? "지각" : "정상 반납"}</p>
+            <label>정정 사유<input name="reason" required maxLength={180} /></label>
+            <button>{record.late ? "정상 반납으로 정정" : "지각으로 정정"}</button>
+          </fieldset>
+        </form>
       )}
       {record && (
         <form onSubmit={submit}>

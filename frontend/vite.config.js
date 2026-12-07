@@ -1,11 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { authDemo } from "./src/mocks/authDemo.js";
 import { createLoanDemo } from "./src/mocks/loanDemo.js";
 
 // 예시 데이터는 개발·미리보기 서버에서만 제공한다.
 function serveMocks(server, demo) {
   if (demo) {
+    server.middlewares.use(authDemo());
     const state = readFile(
       new URL("./src/mocks/admin.json", import.meta.url),
       "utf8",
@@ -13,8 +15,9 @@ function serveMocks(server, demo) {
     server.middlewares.use(async (req, res, next) => {
       const path = req.url.split("?")[0];
       if (
-        path !== "/api/admin/stats" &&
         path !== "/api/applications" &&
+        path !== "/api/admin/dashboard" &&
+        path !== "/api/admin/stats" &&
         !/^\/api\/admin\/(applications|loans)(\/|$)/.test(path)
       )
         return next();
