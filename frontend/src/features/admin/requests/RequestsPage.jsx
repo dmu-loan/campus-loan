@@ -11,7 +11,7 @@ import { CancelRequest } from "./CancelRequest";
 import { requestStatuses } from "./history";
 export { loadHistory } from "./history";
 export function RequestsPage() {
-  const { status, rows } = useLoaderData();
+  const { status, rows, message } = useLoaderData();
   const [, setParams] = useSearchParams();
   const { state, revalidate } = useRevalidator();
   const [query, setQuery] = useState("");
@@ -41,7 +41,7 @@ export function RequestsPage() {
       <SearchBox query={query} setQuery={setQuery} />
       {!rows && (
         <section>
-          <p role="alert">지난 신청을 조회할 수 없어요.</p>
+          <p role="alert">{message || "지난 신청을 조회할 수 없어요."}</p>
           <button disabled={state === "loading"} onClick={() => revalidate()}>
             다시 조회
           </button>

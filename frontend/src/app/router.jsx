@@ -3,6 +3,7 @@ import { pages } from "../features/admin/navigation";
 import { apiClient } from "../lib/apiClient";
 import {
   createBrowserRouter,
+  useRouteError,
   Outlet,
   ScrollRestoration,
   Link,
@@ -33,6 +34,15 @@ function LoadError() {
   return (
     <main>
       <p role="alert">화면을 불러오지 못했습니다. 새로고침해 주세요.</p>
+    </main>
+  );
+}
+function AuthLoadError() {
+  const error = useRouteError();
+  return (
+    <main className="narrow">
+      <p role="alert">{error?.message || "로그인 상태를 확인할 수 없어요."}</p>
+      <button onClick={() => window.location.reload()}>다시 조회</button>
     </main>
   );
 }
@@ -93,7 +103,7 @@ export const router = createBrowserRouter([
       {
         path: "admin",
         loader: requireSession,
-        ErrorBoundary: LoadError,
+        ErrorBoundary: AuthLoadError,
         lazy: async () => ({
           Component: (await import("../layouts/AdminLayout")).AdminLayout,
         }),
@@ -133,7 +143,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: "admin/login", Component: LoginPage, loader: loadLogin, ErrorBoundary: LoadError },
+      { path: "admin/login", Component: LoginPage, loader: loadLogin, ErrorBoundary: AuthLoadError },
       { path: "*", Component: NotFound },
     ],
   },
