@@ -6,7 +6,7 @@ import java.util.List;
 public record StatsResponse(
     Summary summary,
     List<Bucket> trend,
-    List<Bucket> byItem,
+    List<ItemBucket> byItem,
     List<Bucket> byWeekday,
     List<Bucket> byHour) {
 
@@ -24,4 +24,7 @@ public record StatsResponse(
       Double lateRate) {}
 
   public record Bucket(String label, long count) {}
+
+  /** 물품별 집계. 이름이 같아도 물품(ID)이 다르면 따로 셉니다. */
+  public record ItemBucket(Long itemId, String label, long count) {}
 }

@@ -21,6 +21,7 @@ import kr.ac.dongyang.loan.rental.LoanRepository;
 import kr.ac.dongyang.loan.rental.LoanStatus;
 import kr.ac.dongyang.loan.stats.dto.StatsResponse;
 import kr.ac.dongyang.loan.stats.dto.StatsResponse.Bucket;
+import kr.ac.dongyang.loan.stats.dto.StatsResponse.ItemBucket;
 import kr.ac.dongyang.loan.stats.dto.StatsResponse.Summary;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -113,8 +114,8 @@ public class StatsService {
     return toBuckets(counts);
   }
 
-  /** 물품별 (0건 포함, 표시 순서). 물품을 골랐으면 그 물품만 */
-  private List<Bucket> byItem(List<Loan> found, Item filterItem) {
+  /** 물품별 (0건 포함, 표시 순서). 물품을 골랐으면 그 물품만. 이름이 같아도 물품 ID별로 따로 셉니다. */
+  private List<ItemBucket> byItem(List<Loan> found, Item filterItem) {
     Map<Long, String> names = new LinkedHashMap<>();
     if (filterItem != null) {
       names.put(filterItem.getId(), filterItem.getName());
@@ -129,9 +130,9 @@ public class StatsService {
                   l.getRequest().getItem().getId(), l.getRequest().getItem().getName()));
     }
     Map<Long, Long> counts = count(found, l -> l.getRequest().getItem().getId());
-    Map<String, Long> result = new LinkedHashMap<>();
-    names.forEach((id, name) -> result.merge(name, counts.getOrDefault(id, 0L), Long::sum));
-    return toBuckets(result);
+    return names.entrySet().stream()
+        .map(e -> new ItemBucket(e.getKey(), e.getValue(), counts.getOrDefault(e.getKey(), 0L)))
+        .toList();
   }
 
   /** 월~일 (0건 포함) */

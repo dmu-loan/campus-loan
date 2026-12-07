@@ -95,11 +95,29 @@ class AdminStatsApiTests extends AdminApiTestSupport {
         .andExpect(jsonPath("$.trend[*].label", contains("2026-11", "2026-12")))
         .andExpect(jsonPath("$.trend[*].count", contains(1, 3)))
         .andExpect(jsonPath("$.byItem[*].label", contains("우산", "농구공")))
+        .andExpect(jsonPath("$.byItem[0].itemId").value(umbrella.getId()))
         .andExpect(jsonPath("$.byItem[*].count", contains(2, 2)))
         .andExpect(jsonPath("$.byWeekday[*].label", contains("월", "화", "수", "목", "금", "토", "일")))
         .andExpect(jsonPath("$.byWeekday[*].count", contains(1, 1, 1, 0, 1, 0, 0)))
         .andExpect(jsonPath("$.byHour[*].label", contains("09–12시", "12–15시", "15–18시", "그 외")))
         .andExpect(jsonPath("$.byHour[*].count", contains(2, 1, 1, 0)));
+  }
+
+  @Test
+  void 이름이_같은_물품도_물품별로_따로_센다() throws Exception {
+    Item another = itemRepository.save(new Item("우산", ReturnPolicy.NEXT_DAY, null, 3));
+    loan(another, at(12, 9, 11, 0), at(12, 10, 17, 0), null, true);
+
+    getJson("/api/admin/stats?from=2026-11-01&to=2026-12-09")
+        .andExpect(jsonPath("$.byItem[*].label", contains("우산", "농구공", "우산")))
+        .andExpect(
+            jsonPath(
+                "$.byItem[*].itemId",
+                contains(
+                    umbrella.getId().intValue(),
+                    ball.getId().intValue(),
+                    another.getId().intValue())))
+        .andExpect(jsonPath("$.byItem[*].count", contains(2, 2, 1)));
   }
 
   @Test
