@@ -11,7 +11,7 @@ import { CancelRequest } from "./CancelRequest";
 import { requestStatuses } from "./history";
 export { loadHistory } from "./history";
 export function RequestsPage() {
-  const { status, rows } = useLoaderData();
+  const { status, rows, message } = useLoaderData();
   const [, setParams] = useSearchParams();
   const { state, revalidate } = useRevalidator();
   const [query, setQuery] = useState("");
@@ -41,7 +41,7 @@ export function RequestsPage() {
       <SearchBox query={query} setQuery={setQuery} />
       {!rows && (
         <section>
-          <p role="alert">지난 신청을 조회할 수 없어요.</p>
+          <p role="alert">{message || "지난 신청을 조회할 수 없어요."}</p>
           <button disabled={state === "loading"} onClick={() => revalidate()}>
             다시 조회
           </button>
@@ -73,24 +73,13 @@ export function RequestsPage() {
           {r.status === "PENDING" && (
             <button onClick={() => setSelected(r)}>신청 취소</button>
           )}
-          {r.cancelReason && (
-            <p>
-              취소 사유 ·{" "}
-              {r.status === "PENDING" && (
-                <button onClick={() => setSelected(r)}>신청 취소</button>
-              )}
-              {r.cancelReason}
-            </p>
-          )}
+          {r.cancelReason && <p>취소 사유 · {r.cancelReason}</p>}
         </Record>
       ))}
       {selected && (
         <CancelRequest
           application={selected}
-          onClose={() => {
-            setSelected(null);
-            revalidate();
-          }}
+          onClose={() => setSelected(null)}
           onSaved={() => {
             setSelected(null);
             setNotice("신청을 취소했어요.");

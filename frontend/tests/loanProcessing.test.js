@@ -71,3 +71,20 @@ test("미수령 사유 및 추가 반환 선택을 제출 전에 확인한다", 
     /선택/,
   );
 });
+
+test("반납 전에 지각 정정을 거절하고 반납 후 사유가 있는 경우에만 저장한다", () => {
+  const api = createLoanDemo(fixture);
+  const rows = api("GET", "/api/admin/loans").body;
+  const active = rows.find((record) => !record.returnedAt);
+  const path = "/api/admin/loans/" + active.id;
+  const correction = { late: true, reason: "실제 반납 시각 확인" };
+  assert.equal(api("PATCH", path + "/late", correction).status, 409);
+  api("POST", path + "/return", {});
+  assert.equal(api("PATCH", path + "/late", { ...correction, reason: " " }).status, 400);
+  assert.equal(api("PATCH", path + "/late", correction).status, 200);
+  assert.equal(api("GET", path).body.late, true);
+  const day = active.issuedAt.slice(0, 10);
+  const onDay = api("GET", "/api/admin/loans?from=" + day + "&to=" + day).body;
+  assert.ok(onDay.some(row => row.id === active.id));
+  assert.ok(onDay.every(row => row.issuedAt.startsWith(day)));
+});

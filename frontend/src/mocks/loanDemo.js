@@ -1,3 +1,4 @@
+import { dashboardDemo } from "./dashboardDemo.js";
 import { createStudentSubmission } from "./studentSubmission.js";
 
 // Vite 데모 서버 한 번의 실행 동안만 상태를 보관한다.
@@ -58,8 +59,10 @@ export function createLoanDemo(seed) {
     const path = url.pathname;
     if (path === "/api/applications" && method === "POST")
       return submitStudent(body);
+    if (method === "GET" && path === "/api/admin/dashboard")
+      return ok(dashboardDemo(seed.home.now, applications, loans));
     const match =
-      /^\/api\/admin\/(applications|loans)(?:\/(\d+))?(?:\/(approve|return|settle|cancel))?$/.exec(
+      /^\/api\/admin\/(applications|loans)(?:\/(\d+))?(?:\/(approve|return|settle|cancel|late))?$/.exec(
         path,
       );
     if (!match) return null;
@@ -72,7 +75,12 @@ export function createLoanDemo(seed) {
           ? rows.filter(
               (a) => a.status === (url.searchParams.get("status") || "PENDING"),
             )
-          : rows,
+          : rows.filter((loan) => {
+              const day = loan.issuedAt.slice(0, 10);
+              const from = url.searchParams.get("from");
+              const to = url.searchParams.get("to");
+              return (!from || day >= from) && (!to || day <= to);
+            }),
       );
     const record = rows.find((row) => row.id === Number(id));
     if (!record) return fail(404, "기록을 찾을 수 없습니다.");
@@ -86,6 +94,13 @@ export function createLoanDemo(seed) {
           ? { ...record, availableUnits, staffOptions, dueAt }
           : record,
       );
+    if (!application && action === "late" && method === "PATCH") {
+      if (!record.returnedAt) return fail(409, "반납한 기록만 정정할 수 있습니다.");
+      if (typeof body.late !== "boolean" || !body.reason?.trim() || body.reason.trim().length > 180)
+        return fail(400, "지각 여부와 정정 사유를 확인하세요.");
+      record.late = body.late;
+      return ok(record);
+    }
     if (method !== "POST") return fail(405, "지원하지 않는 요청입니다.");
     if (application && action === "cancel") {
       if (record.status !== "PENDING")

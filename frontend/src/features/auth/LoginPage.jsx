@@ -1,7 +1,29 @@
-import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { login } from "./session";
+import { useState, useRef } from "react";
 import { Brand } from "../../components/Brand";
 export function LoginPage() {
-  const [attempted, setAttempted] = useState(false);
+  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  async function submit(event) {
+    event.preventDefault();
+    if (lock.current) return;
+    const fields = new FormData(event.currentTarget);
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await login(fields.get("username"), fields.get("password"));
+      navigate("/admin", { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
   return (
     <>
       <header>
@@ -13,12 +35,7 @@ export function LoginPage() {
         <section className="panel">
           <h1>관리자 로그인</h1>
           <p>총학생회 물품 대여 관리</p>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              setAttempted(true);
-            }}
-          >
+          <form onSubmit={submit}>
             <label>
               아이디
               <input
@@ -37,10 +54,10 @@ export function LoginPage() {
                 required
               />
             </label>
-            <button className="primary wide">로그인</button>
-            {attempted && (
-              <p role="alert">서버 연결 후 로그인할 수 있습니다.</p>
-            )}
+            <button disabled={busy} className="primary wide">
+              {busy ? "로그인 중…" : "로그인"}
+            </button>
+            {error && <p role="alert">{error}</p>}
           </form>
         </section>
       </main>
