@@ -6,8 +6,14 @@ export function Dialog({ id = "detail", label = "상세 정보", onClose, childr
   const { labelledBy, content } = labelDialogChildren(children, titleId);
   useEffect(() => {
     const el = ref.current;
+    const opener = document.activeElement;
     el.showModal();
-    return () => el.close();
+    return () => {
+      el.close();
+      if (opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    };
   }, []);
   return (
     <dialog
