@@ -18,7 +18,7 @@ function serveMocks(server, demo) {
         let raw = "";
         for await (const chunk of req) raw += chunk;
         const dispatch = await state;
-        const result = dispatch(req.method, path, raw ? JSON.parse(raw) : {});
+        const result = dispatch(req.method, req.url, raw ? JSON.parse(raw) : {});
         if (!result) return next();
         res.writeHead(result.status, {
           "Content-Type": "application/json; charset=utf-8",
