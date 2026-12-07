@@ -60,10 +60,6 @@ const adminPages = {
     Component: (await import("../features/admin/operations/StaffPage"))
       .StaffPage,
   }),
-  audit: async () => ({
-    Component: (await import("../features/admin/operations/AuditPage"))
-      .AuditPage,
-  }),
 };
 export const router = createBrowserRouter([
   {
@@ -124,6 +120,21 @@ export const router = createBrowserRouter([
             lazy: async () => {
               const screen = await import("../features/admin/requests/RequestsPage");
               return { Component: screen.RequestsPage, loader: screen.loadHistory };
+            },
+          },
+          {
+            path: "audit",
+            handle: { title: pages.audit },
+            lazy: async () => {
+              const [screen, api] = await Promise.all([
+                import("../features/admin/operations/AuditPage"),
+                import("../features/admin/operations/auditApi"),
+              ]);
+              return {
+                Component: screen.AuditPage,
+                loader: api.loadAudit,
+                ErrorBoundary: screen.AuditError,
+              };
             },
           },
           {
