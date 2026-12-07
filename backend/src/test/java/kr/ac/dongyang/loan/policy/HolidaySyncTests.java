@@ -112,8 +112,19 @@ class HolidaySyncTests {
         {"response":{"header":{"resultCode":"00"},"body":{"items":{"item":
           {"dateName":" ","isHoliday":"Y","locdate":20261225}},"totalCount":1}}}
         """;
+    String missingFlag =
+        """
+        {"response":{"header":{"resultCode":"00"},"body":{"items":{"item":[
+          {"dateName":"1월1일","isHoliday":"Y","locdate":20260101},
+          {"dateName":"설날","locdate":20260217}]},"totalCount":2}}}
+        """;
+    String wrongFlag =
+        """
+        {"response":{"header":{"resultCode":"00"},"body":{"items":{"item":
+          {"dateName":"기독탄신일","isHoliday":"y","locdate":20261225}},"totalCount":1}}}
+        """;
 
-    for (String body : List.of(truncated, noBody, otherYear, noName)) {
+    for (String body : List.of(truncated, noBody, otherYear, noName, missingFlag, wrongFlag)) {
       assertThatThrownBy(() -> HolidayApiParser.parse(JSON.readTree(body), 2026))
           .isInstanceOf(IllegalStateException.class);
     }

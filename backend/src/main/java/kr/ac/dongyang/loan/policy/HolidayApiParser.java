@@ -15,7 +15,7 @@ import tools.jackson.databind.JsonNode;
  * <p>응답의 {@code items.item}은 여러 건이면 배열, 한 건이면 객체, 없으면 빈 문자열입니다. 같은 날짜가 두 번 나오면 이름을 이어 붙입니다.
  *
  * <p>잘못된 응답으로 저장된 공휴일을 지우지 않도록, 형식이 조금이라도 이상하면 예외를 던집니다: 결과 코드가 00이 아님, body·totalCount 없음, 받은 건수가
- * totalCount와 다름(잘린 응답), 날짜가 없거나 요청한 해가 아님, 공휴일 이름 없음.
+ * totalCount와 다름(잘린 응답), 공휴일 여부가 Y/N이 아님, 날짜가 없거나 요청한 해가 아님, 공휴일 이름 없음.
  */
 final class HolidayApiParser {
 
@@ -56,8 +56,14 @@ final class HolidayApiParser {
     }
     Map<LocalDate, String> byDate = new LinkedHashMap<>();
     for (JsonNode row : rows) {
-      if (!"Y".equals(row.path("isHoliday").asString(""))) {
+      // Y(공휴일)·N(공휴일 아닌 기념일)만 정상입니다. 값이 없거나 다르면 공휴일이 빠진 채 저장될 수 있어 예외로 봅니다.
+      String isHoliday = row.path("isHoliday").asString("");
+      if ("N".equals(isHoliday)) {
         continue;
+      }
+      if (!"Y".equals(isHoliday)) {
+        throw new IllegalStateException(
+            "공휴일 API 응답의 공휴일 여부(isHoliday)가 Y/N이 아닙니다: " + row.path("isHoliday"));
       }
       LocalDate date;
       try {
