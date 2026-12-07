@@ -8,7 +8,7 @@
 /docker-compose.yml     @Chae102
 
 # 프론트엔드
-/frontend/              @wendygirl1336
+/frontend/              @wendygirl1336 @Chae102
 
 # 공용 설정: 둘 다
 /.github/               @Chae102 @wendygirl1336
