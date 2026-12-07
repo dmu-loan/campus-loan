@@ -44,8 +44,14 @@ export function migrateProfile(storage) {
       // 손상된 데이터도 삭제한다.
     }
     if (!profile) target.removeItem(key);
-    else if (raw !== JSON.stringify(profile))
-      target.setItem(key, JSON.stringify(profile));
+    else if (raw !== JSON.stringify(profile)) {
+      try {
+        target.setItem(key, JSON.stringify(profile));
+      } catch {
+        // 용량 제한으로 교체할 수 없어도 구버전 개인정보는 남기지 않는다.
+        target.removeItem(key);
+      }
+    }
   } catch {
     // 저장소 접근이 제한된 환경에서도 앱을 사용할 수 있어야 한다.
   }

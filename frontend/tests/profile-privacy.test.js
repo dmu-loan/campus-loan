@@ -54,3 +54,13 @@ test("저장소 접근 오류가 있어도 초기화와 복원을 계속한다",
   assert.equal(readProfile(blocked), null);
   assert.doesNotThrow(() => migrateProfile(blocked));
 });
+
+test("기존 프로필 교체가 실패하면 개인정보가 담긴 원본을 삭제한다", () => {
+  let raw = JSON.stringify({ faculty: "학부", department: "학과", phone: "가상 번호" });
+  migrateProfile({
+    getItem: () => raw,
+    setItem: () => { throw new Error("저장 용량 부족"); },
+    removeItem: () => { raw = null; },
+  });
+  assert.equal(raw, null);
+});
