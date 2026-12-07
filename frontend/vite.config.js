@@ -13,8 +13,8 @@ function serveMocks(server, demo) {
     server.middlewares.use(async (req, res, next) => {
       const path = req.url.split("?")[0];
       if (
-        path !== "/api/applications" &&
         path !== "/api/admin/stats" &&
+        path !== "/api/applications" &&
         !/^\/api\/admin\/(applications|loans)(\/|$)/.test(path)
       )
         return next();
