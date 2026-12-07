@@ -1,27 +1,11 @@
-import { useOutletContext } from "react-router-dom";
-
+import {
+  Form, useLoaderData, useSearchParams, useNavigation, useRevalidator, useRouteError,
+} from "react-router-dom";
 import "chart.js/auto";
 import { Chart as ReactChart } from "react-chartjs-2";
-import { useState } from "react";
 import { Pair } from "../../../components/Pair";
-import { loanStatus } from "../dashboard/summary";
+import { itemLabels } from "./loadStats";
 
-function series(list, label, keys = []) {
-  const values = new Map(keys.map((k) => [k, 0]));
-  for (const loan of list) {
-    const k = label(loan);
-    values.set(k, (values.get(k) || 0) + 1);
-  }
-  return [...values];
-}
-function periodLabel(issued, period) {
-  const date = issued.slice(0, 10);
-  if (period === "month") return date.slice(0, 7);
-  if (period === "day") return date;
-  const d = new Date(date + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
-}
 function Chart({ title, values }) {
   const series = {
     labels: values.map(([key]) => key),
@@ -64,153 +48,86 @@ function Chart({ title, values }) {
     </section>
   );
 }
+export function StatsError() {
+  const error = useRouteError();
+  const { revalidate, state } = useRevalidator();
+  return (
+    <section className="panel">
+      <h2>이용 통계를 불러오지 못했어요</h2>
+      <p role="alert">{error.message}</p>
+      <button disabled={state === "loading"} onClick={() => revalidate()}>
+        다시 조회
+      </button>
+      <a href="/admin/stats">검색 조건 초기화</a>
+    </section>
+  );
+}
+
 export function StatsPage() {
-  const { data } = useOutletContext();
-  const [start, setStart] = useState(""),
-    [end, setEnd] = useState(""),
-    [id, setId] = useState(""),
-    [period, setPeriod] = useState("day");
-  const list = data.loans.filter(
-      (l) =>
-        (!id || String(l.itemId) === id) &&
-        (!start || l.issued.slice(0, 10) >= start) &&
-        (!end || l.issued.slice(0, 10) <= end),
-    ),
-    done = list.filter((l) => l.returned);
-  const late = done.filter((l) => l.late).length;
-  const hours = [
-    "00–06시",
-    "06–09시",
-    "09–12시",
-    "12–15시",
-    "15–18시",
-    "18–24시",
-  ];
+  const { data, options } = useLoaderData();
+  const [params] = useSearchParams();
+  const { state } = useNavigation();
+  const names = itemLabels(options);
+  const { summary } = data;
+  const buckets = (rows) => rows.map(({ label, count }) => [label, count]);
   return (
     <>
       <section className="panel">
-        <div className="formgrid">
-          <label>
-            시작일
-            <input
-              type="date"
-              value={start}
-              max={end || undefined}
-              onChange={(e) => setStart(e.target.value)}
-            />
-          </label>
-          <label>
-            종료일
-            <input
-              type="date"
-              value={end}
-              min={start || undefined}
-              onChange={(e) => setEnd(e.target.value)}
-            />
-          </label>
-          <label>
-            물품
-            <select value={id} onChange={(e) => setId(e.target.value)}>
-              <option value="">전체</option>
-              {data.home.items.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            집계 단위
-            <select value={period} onChange={(e) => setPeriod(e.target.value)}>
-              {Object.entries({ day: "일별", week: "주별", month: "월별" }).map(
-                ([k, v]) => (
-                  <option value={k} key={k}>
-                    {v}
+        <Form method="get" key={params.toString()}>
+          <div className="formgrid">
+            <label>
+              시작일
+              <input type="date" name="from" defaultValue={params.get("from") || ""} />
+            </label>
+            <label>
+              종료일
+              <input type="date" name="to" defaultValue={params.get("to") || ""} />
+            </label>
+            <label>
+              물품
+              <select name="itemId" defaultValue={params.get("itemId") || ""}>
+                <option value="">전체</option>
+                {options.map((item) => (
+                  <option key={item.itemId} value={item.itemId}>
+                    {names.get(item.itemId)}
                   </option>
-                ),
-              )}
-            </select>
-          </label>
-        </div>
+                ))}
+              </select>
+            </label>
+            <label>
+              집계 단위
+              <select name="period" defaultValue={params.get("period") || "day"}>
+                {Object.entries({ day: "일별", week: "주별", month: "월별" }).map(
+                  ([key, label]) => <option value={key} key={key}>{label}</option>,
+                )}
+              </select>
+            </label>
+          </div>
+          <button disabled={state !== "idle"}>조회</button>
+        </Form>
       </section>
       <div className="metrics">
         {[
-          ["승인 건수", list.length],
-          [
-            "평균 이용 시간",
-            (done.length
-              ? Math.round(
-                  done.reduce(
-                    (s, l) =>
-                      s +
-                      (Date.parse(l.returned + "+09:00") -
-                        Date.parse(l.issued + "+09:00")) /
-                        60000,
-                    0,
-                  ) / done.length,
-                )
-              : 0) + "분",
-          ],
-          ["미반납", list.length - done.length],
-          [
-            "반환 대기",
-            done.filter((l) => loanStatus(l) === "반환 대기").length,
-          ],
-        ].map(([k, v]) => (
-          <div className="card metric" key={k}>
-            <small>{k}</small>
-            <strong>{v}</strong>
+          ["승인 건수", summary.approved],
+          ["평균 이용 시간", summary.averageMinutes == null ? "–" : summary.averageMinutes + "분"],
+          ["미반납", summary.unreturned],
+          ["반환 대기", summary.awaitingSettlement],
+        ].map(([key, value]) => (
+          <div className="card metric" key={key}>
+            <small>{key}</small>
+            <strong>{value}</strong>
           </div>
         ))}
       </div>
       <Pair
         label="지각 건수 / 반납 대비 비율"
-        value={
-          late +
-          "건 / " +
-          (done.length ? ((100 * late) / done.length).toFixed(1) : 0) +
-          "%"
-        }
+        value={summary.late + "건 / " + (summary.lateRate == null ? "–" : summary.lateRate.toFixed(1) + "%")}
       />
       <div className="charts">
-        <Chart
-          title="대여 추이"
-          values={series(list, (l) => periodLabel(l.issued, period)).sort(
-            ([a], [b]) => a.localeCompare(b),
-          )}
-        />
-        <Chart
-          title="물품별 대여 횟수"
-          values={series(
-            list,
-            (l) => l.itemName,
-            data.home.items.map((i) => i.name),
-          )}
-        />
-        <Chart
-          title="요일별 이용"
-          values={series(
-            list,
-            (l) =>
-              "일월화수목금토"[
-                new Date(l.issued.slice(0, 10) + "T00:00:00Z").getUTCDay()
-              ],
-            [..."월화수목금토일"],
-          )}
-        />
-        <Chart
-          title="시간대별 이용"
-          values={series(
-            list,
-            (l) =>
-              hours[
-                [6, 9, 12, 15, 18, 24].findIndex(
-                  (h) => Number(l.issued.slice(11, 13)) < h,
-                )
-              ],
-            hours,
-          )}
-        />
+        <Chart title="대여 추이" values={buckets(data.trend)} />
+        <Chart title="물품별 대여 횟수" values={data.byItem.map(({ itemId, label, count }) => [names.get(itemId) ?? label, count])} />
+        <Chart title="요일별 이용" values={buckets(data.byWeekday)} />
+        <Chart title="시간대별 이용" values={buckets(data.byHour)} />
       </div>
     </>
   );
