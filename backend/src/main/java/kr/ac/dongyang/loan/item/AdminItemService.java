@@ -125,7 +125,13 @@ public class AdminItemService {
   /** 숨김 처리. 대기 중인 신청이나 대여 중인 고유번호가 있으면 409 */
   @Transactional
   public void retire(Long id, AdminPrincipal admin) {
-    Item item = findItem(id);
+    // 품목 행을 먼저 잠가 진행 중인 신청이 끝나기를 기다립니다. 이 잠금 조회가 트랜잭션의 첫 조회라
+    // 아래 대기 신청 확인은 방금 커밋된 신청까지 봅니다. 잠금 뒤 들어오는 신청은 숨김을 보고 404입니다.
+    Item item =
+        items
+            .findForUpdate(id)
+            .filter(found -> !found.isRetired())
+            .orElseThrow(() -> ApiException.notFound(ITEM_NOT_FOUND));
     if (requests.existsByItemIdAndStatus(id, RequestStatus.PENDING)) {
       throw ApiException.conflict("승인 대기 중인 신청이 있어 삭제할 수 없습니다. 먼저 승인하거나 취소해 주세요.");
     }
