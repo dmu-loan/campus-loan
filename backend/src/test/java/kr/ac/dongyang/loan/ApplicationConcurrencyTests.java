@@ -1,6 +1,7 @@
 package kr.ac.dongyang.loan;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import kr.ac.dongyang.loan.borrower.Borrower;
 import kr.ac.dongyang.loan.borrower.BorrowerRepository;
+import kr.ac.dongyang.loan.global.error.ApiException;
 import kr.ac.dongyang.loan.item.Item;
 import kr.ac.dongyang.loan.item.ItemRepository;
 import kr.ac.dongyang.loan.item.ReturnPolicy;
@@ -29,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 같은 학번·같은 신청서가 동시에 들어올 때 한 건만 접수되는지 확인합니다.
@@ -41,6 +44,7 @@ class ApplicationConcurrencyTests {
 
   private static final int THREADS = 4;
   private static final String STUDENT_NO = "20239999";
+  private static final String STAFF_NAME = "동시성 임원";
 
   @Autowired ApplicationController controller;
   @Autowired MutableClock clock;
@@ -48,6 +52,7 @@ class ApplicationConcurrencyTests {
   @Autowired UnitRepository unitRepository;
   @Autowired BorrowerRepository borrowerRepository;
   @Autowired JdbcTemplate jdbc;
+  @Autowired TransactionTemplate tx;
 
   Item item;
 
@@ -60,6 +65,10 @@ class ApplicationConcurrencyTests {
 
   @AfterEach
   void cleanUp() {
+    jdbc.update(
+        "delete from loan where request_id in (select id from rental_request where student_no = ?)",
+        STUDENT_NO);
+    jdbc.update("delete from staff where name = ?", STAFF_NAME);
     jdbc.update("delete from rental_request where student_no = ?", STUDENT_NO);
     jdbc.update("delete from borrower where student_no = ?", STUDENT_NO);
     jdbc.update("delete from unit where item_id = ?", item.getId());
@@ -94,6 +103,53 @@ class ApplicationConcurrencyTests {
         runTogether(() -> controller.apply(request(UUID.randomUUID().toString())));
 
     assertThat(results).filteredOn(ApplicationResponse.class::isInstance).hasSize(1);
+    assertThat(countRequests()).isEqualTo(1);
+  }
+
+  @Test
+  void 관리자가_승인하는_사이에_새로_신청하면_미반납_대여로_막힌다() throws Exception {
+    ApplicationResponse first = controller.apply(request(UUID.randomUUID().toString()));
+    jdbc.update("insert into staff (name) values (?)", STAFF_NAME);
+    Long staffId =
+        jdbc.queryForObject("select id from staff where name = ?", Long.class, STAFF_NAME);
+
+    // 관리자 승인처럼 학번 행을 잠그고 대여를 만든 뒤, 잠시 커밋하지 않고 기다립니다.
+    CountDownLatch approving = new CountDownLatch(1);
+    ExecutorService pool = Executors.newSingleThreadExecutor();
+    try {
+      Future<?> approval =
+          pool.submit(
+              () ->
+                  tx.executeWithoutResult(
+                      status -> {
+                        jdbc.queryForList(
+                            "select * from borrower where student_no = ? for update", STUDENT_NO);
+                        jdbc.update(
+                            "insert into loan (request_id, staff_id, issued_at, due_at,"
+                                + " deposit_received, student_card_received)"
+                                + " values (?, ?, now(), now(), true, true)",
+                            first.id(),
+                            staffId);
+                        jdbc.update(
+                            "update rental_request set status = 'APPROVED' where id = ?",
+                            first.id());
+                        approving.countDown();
+                        try {
+                          Thread.sleep(1000);
+                        } catch (InterruptedException e) {
+                          Thread.currentThread().interrupt();
+                        }
+                      }));
+      assertThat(approving.await(5, TimeUnit.SECONDS)).isTrue();
+
+      // 승인이 커밋되기 전에 시작해 학번 잠금을 기다렸다가, 승인으로 생긴 대여를 보고 막혀야 합니다.
+      assertThatThrownBy(() -> controller.apply(request(UUID.randomUUID().toString())))
+          .isInstanceOf(ApiException.class)
+          .hasMessage("반납하지 않은 물품이 있어 신청할 수 없습니다.");
+      approval.get(10, TimeUnit.SECONDS);
+    } finally {
+      pool.shutdownNow();
+    }
     assertThat(countRequests()).isEqualTo(1);
   }
 

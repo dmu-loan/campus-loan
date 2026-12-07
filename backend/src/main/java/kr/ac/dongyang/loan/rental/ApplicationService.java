@@ -101,10 +101,10 @@ public class ApplicationService {
       if (found.get().isSuspended()) {
         throw ApiException.conflict("이용이 제한된 학번입니다. 총학생회실에 문의해 주세요.");
       }
-      if (loans.existsByRequestBorrowerStudentNoAndReturnedAtIsNull(body.studentNo())) {
+      // 잠금을 기다린 사이 승인된 대여와 신청까지 보도록 둘 다 잠금 조회로 최신 값을 읽습니다.
+      if (!loans.findUnreturnedForUpdate(body.studentNo()).isEmpty()) {
         throw ApiException.conflict("반납하지 않은 물품이 있어 신청할 수 없습니다.");
       }
-      // 잠금을 기다린 사이 다른 요청이 넣은 신청까지 보도록 잠금 조회로 최신 값을 읽습니다.
       List<RentalRequest> pending =
           requests.findForUpdateByStudentNoAndStatus(body.studentNo(), RequestStatus.PENDING);
       Optional<RentalRequest> same =
