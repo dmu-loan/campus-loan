@@ -52,9 +52,6 @@ const adminPages = {
     Component: (await import("../features/admin/requests/RequestsPage"))
       .RequestsPage,
   }),
-  loans: async () => ({
-    Component: (await import("../features/admin/loans/LoansPage")).LoansPage,
-  }),
   stock: async () => ({
     Component: (await import("../features/admin/inventory/StockPage"))
       .StockPage,
@@ -94,6 +91,29 @@ export const router = createBrowserRouter([
           { path: "guide", Component: GuidePage },
           { path: "hours", Component: HoursPage },
           { path: "contact", Component: ContactPage },
+        ],
+      },
+      {
+        path: "admin/loans",
+        lazy: async () => ({
+          Component: (await import("../layouts/AdminLayout")).AdminLayout,
+        }),
+        children: [
+          {
+            index: true,
+            handle: { title: pages.loans },
+            lazy: async () => {
+              const [screen, api] = await Promise.all([
+                import("../features/admin/loans/LoansPage"),
+                import("../features/admin/loans/processing"),
+              ]);
+              return {
+                Component: screen.LoansPage,
+                loader: api.loadProcessing,
+                ErrorBoundary: screen.ProcessingError,
+              };
+            },
+          },
         ],
       },
       { path: "admin/login", Component: LoginPage },
