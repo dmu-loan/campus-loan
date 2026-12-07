@@ -17,7 +17,14 @@ export function StudentLayout() {
     const delay = nextPolicyRefresh(home);
     if (delay === null) return;
     const timer = setTimeout(revalidate, delay);
-    return () => clearTimeout(timer);
+    function onVisible() {
+      if (document.visibilityState === "visible") revalidate();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [home, revalidate]);
   const { pathname } = useLocation();
   const applying = Boolean(useMatch("/apply"));

@@ -5,7 +5,8 @@ import { ItemImage } from "./ItemImage";
 import { Duty } from "../guide/Duty";
 export function StudentHome() {
   const { home } = useOutletContext();
-  const [selected, setSelected] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const selected = home.items.find((item) => item.id === selectedId);
   return (
     <div className="homegrid">
       <div>
@@ -37,7 +38,7 @@ export function StudentHome() {
             <button
               key={item.id}
               className="item"
-              onClick={() => setSelected(item)}
+              onClick={() => setSelectedId(item.id)}
             >
               <ItemImage item={item} />
               <span>
@@ -56,7 +57,7 @@ export function StudentHome() {
         <ItemDetail
           item={selected}
           home={home}
-          onClose={() => setSelected(null)}
+          onClose={() => setSelectedId(null)}
         />
       )}
     </div>
