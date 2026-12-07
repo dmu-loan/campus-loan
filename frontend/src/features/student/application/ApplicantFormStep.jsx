@@ -1,3 +1,5 @@
+import { applicationUnavailable } from "./itemAvailability";
+
 export function ApplicantFormStep({
   home,
   form,
@@ -17,9 +19,9 @@ export function ApplicantFormStep({
             {label}
             {name === "item" ? "을" : "를"} 선택해 주세요.
           </option>
-          {options.map(([id, title]) => (
-            <option key={id} value={id}>
-              {title}
+          {options.map(([id, title, reason]) => (
+            <option key={id} value={id} disabled={Boolean(reason)}>
+              {reason ? `${title} · ${reason}` : title}
             </option>
           ))}
         </select>
@@ -74,7 +76,7 @@ export function ApplicantFormStep({
         {select(
           "item",
           "신청 물품",
-          home.items.map((i) => [i.id, i.title]),
+          home.items.map((i) => [i.id, i.title, applicationUnavailable(i, home)]),
         )}
         <label className="check">
           <input

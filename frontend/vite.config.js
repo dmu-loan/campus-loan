@@ -16,6 +16,7 @@ function serveMocks(server, demo) {
       const path = req.url.split("?")[0];
       if (
         path !== "/api/applications" &&
+        path !== "/api/admin/dashboard" &&
         !/^\/api\/admin\/(applications|loans)(\/|$)/.test(path)
       )
         return next();

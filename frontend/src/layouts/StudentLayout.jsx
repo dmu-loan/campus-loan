@@ -1,3 +1,4 @@
+import { nextPolicyRefresh } from "../features/student/application/itemAvailability";
 import { useState, useEffect } from "react";
 import {
   Link,
@@ -5,11 +6,26 @@ import {
   useLocation,
   useLoaderData,
   useMatch,
+  useRevalidator,
 } from "react-router-dom";
 import { Brand } from "../components/Brand";
 import { Dialog } from "../components/Dialog";
 export function StudentLayout() {
   const home = useLoaderData();
+  const { revalidate } = useRevalidator();
+  useEffect(() => {
+    const delay = nextPolicyRefresh(home);
+    if (delay === null) return;
+    const timer = setTimeout(revalidate, delay);
+    function onVisible() {
+      if (document.visibilityState === "visible") revalidate();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [home, revalidate]);
   const { pathname } = useLocation();
   const applying = Boolean(useMatch("/apply"));
   const [drawer, setDrawer] = useState(false);

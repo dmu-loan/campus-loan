@@ -73,24 +73,13 @@ export function RequestsPage() {
           {r.status === "PENDING" && (
             <button onClick={() => setSelected(r)}>신청 취소</button>
           )}
-          {r.cancelReason && (
-            <p>
-              취소 사유 ·{" "}
-              {r.status === "PENDING" && (
-                <button onClick={() => setSelected(r)}>신청 취소</button>
-              )}
-              {r.cancelReason}
-            </p>
-          )}
+          {r.cancelReason && <p>취소 사유 · {r.cancelReason}</p>}
         </Record>
       ))}
       {selected && (
         <CancelRequest
           application={selected}
-          onClose={() => {
-            setSelected(null);
-            revalidate();
-          }}
+          onClose={() => setSelected(null)}
           onSaved={() => {
             setSelected(null);
             setNotice("신청을 취소했어요.");

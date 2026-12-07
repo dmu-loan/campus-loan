@@ -55,17 +55,9 @@ function NotFound() {
   );
 }
 const adminPages = {
-  overview: async () => ({
-    Component: (await import("../features/admin/dashboard/DashboardPage"))
-      .DashboardPage,
-  }),
   stock: async () => ({
     Component: (await import("../features/admin/inventory/StockPage"))
       .StockPage,
-  }),
-  people: async () => ({
-    Component: (await import("../features/admin/borrowers/BorrowersPage"))
-      .BorrowersPage,
   }),
   stats: async () => ({
     Component: (await import("../features/admin/statistics/StatsPage"))
@@ -74,11 +66,6 @@ const adminPages = {
   settings: async () => ({
     Component: (await import("../features/admin/operations/SettingsPage"))
       .SettingsPage,
-  }),
-
-  audit: async () => ({
-    Component: (await import("../features/admin/operations/AuditPage"))
-      .AuditPage,
   }),
 };
 export const router = createBrowserRouter([
@@ -100,11 +87,22 @@ export const router = createBrowserRouter([
       {
         path: "admin",
         loader: requireSession,
+        // 관리자 메뉴를 이동할 때 변경된 세션 권한을 상단과 하위 화면에 반영한다.
+        shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>
+          currentUrl.pathname !== nextUrl.pathname || defaultShouldRevalidate,
         ErrorBoundary: AuthLoadError,
         lazy: async () => ({
           Component: (await import("../layouts/AdminLayout")).AdminLayout,
         }),
         children: [
+          {
+            index: true,
+            handle: { title: pages.overview },
+            lazy: async () => {
+              const screen = await import("../features/admin/dashboard/DashboardPage");
+              return { Component: screen.DashboardPage, loader: screen.loadDashboard, ErrorBoundary: screen.DashboardError };
+            },
+          },
           {
             path: "loans",
             handle: { title: pages.loans },
@@ -121,11 +119,34 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: "people",
+            handle: { title: pages.people },
+            lazy: async () => {
+              const screen = await import("../features/admin/borrowers/BorrowersPage");
+              return { Component: screen.BorrowersPage, loader: screen.loadBorrowers, action: screen.changeBorrower, ErrorBoundary: screen.LoadError };
+            },
+          },
+          {
             path: "requests",
             handle: { title: pages.requests },
             lazy: async () => {
               const screen = await import("../features/admin/requests/RequestsPage");
               return { Component: screen.RequestsPage, loader: screen.loadHistory };
+            },
+          },
+          {
+            path: "audit",
+            handle: { title: pages.audit },
+            lazy: async () => {
+              const [screen, api] = await Promise.all([
+                import("../features/admin/operations/AuditPage"),
+                import("../features/admin/operations/auditApi"),
+              ]);
+              return {
+                Component: screen.AuditPage,
+                loader: api.loadAudit,
+                ErrorBoundary: screen.AuditError,
+              };
             },
           },
           {
