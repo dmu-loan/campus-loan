@@ -13,6 +13,7 @@ import { ApplicationPage } from "../features/student/application/ApplicationPage
 import { GuidePage } from "../features/student/guide/GuidePage";
 import { ContactPage } from "../features/student/guide/ContactPage";
 import { HoursPage } from "../features/student/guide/HoursPage";
+import {loadLogin,requireSession} from "../features/auth/session";
 import { LoginPage } from "../features/auth/LoginPage";
 
 function Root() {
@@ -91,6 +92,8 @@ export const router = createBrowserRouter([
       },
       {
         path: "admin",
+        loader: requireSession,
+        ErrorBoundary: LoadError,
         lazy: async () => ({
           Component: (await import("../layouts/AdminLayout")).AdminLayout,
         }),
@@ -130,7 +133,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: "admin/login", Component: LoginPage },
+      { path: "admin/login", Component: LoginPage, loader: loadLogin, ErrorBoundary: LoadError },
       { path: "*", Component: NotFound },
     ],
   },

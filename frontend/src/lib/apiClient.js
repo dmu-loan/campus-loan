@@ -30,9 +30,15 @@ export async function apiClient(path, options = {}) {
       : type.includes("application/json")
         ? await response.json()
         : await response.text();
-  if (!response.ok)
-    throw new Error(
+  if (!response.ok) {
+    const error = new Error(
       body?.message || "요청에 실패했습니다 (" + response.status + ").",
     );
+    error.status=response.status;
+    if(response.status===401 && url.pathname.startsWith("/api/admin/") && window.location.pathname.startsWith("/admin") && window.location.pathname!=="/admin/login"){
+      window.location.replace("/admin/login");
+    }
+    throw error;
+  }
   return body;
 }
