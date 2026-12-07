@@ -135,6 +135,47 @@ class DutyApiTests extends AdminApiTestSupport {
     getJson("/api/admin/duty").andExpect(jsonPath("$.sheetConnected").value(false));
   }
 
+  @Test
+  void 연결_후_그_달_탭의_형식이_깨지면_관리자에게는_409_학생에게는_빈_목록() throws Exception {
+    // 조회 결과는 시트별로 잠시 캐시하므로, 다른 테스트와 겹치지 않게 별도 시트를 씁니다.
+    String broken = "1BrokenDutySheetAfterConnect000000000";
+    settings.put(AppSetting.DUTY_SHEET_ID, broken);
+    // 제목은 그대로인데 날짜 칸을 지운 경우
+    sheets.tabs.put(
+        broken + "|11월",
+        """
+        "","2026년 11월","","","","","","",""
+        "","","담당 임원 A","","","","","",""
+        """);
+
+    getJson("/api/admin/duty?month=2026-11")
+        .andExpect(status().isConflict())
+        .andExpect(
+            jsonPath("$.message")
+                .value("당직표 형식이 아닙니다. 탭 제목(예: 2026년 11월)과 일~토 달력 칸에 날짜가 있는지 확인해 주세요."));
+    mvc.perform(MockMvcRequestBuilders.get("/api/duty/today"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.slots.length()").value(0));
+  }
+
+  @Test
+  void 그_달_탭이_있고_이름만_비어_있으면_빈_당직표로_본다() throws Exception {
+    String empty = "1EmptyDutySheetWithoutNames0000000000";
+    settings.put(AppSetting.DUTY_SHEET_ID, empty);
+    sheets.tabs.put(
+        empty + "|11월",
+        """
+        "","2026년 11월","","","","","","",""
+        "","1","2","3","4","5","6","7",""
+        "","","","","","","","",""
+        """);
+
+    getJson("/api/admin/duty?month=2026-11")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.monthAvailable").value(true))
+        .andExpect(jsonPath("$.days.length()").value(0));
+  }
+
   /** 시트 ID|탭 이름 → CSV. 없는 시트는 읽을 수 없음, 없는 탭은 첫 탭(11월)을 돌려줌 (Google과 같음) */
   static class FakeSheetFetcher implements DutySheetFetcher {
     final Map<String, String> tabs = new HashMap<>();

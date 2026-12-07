@@ -41,15 +41,23 @@ final class DutySheetParser {
 
   record Slot(String label, String name) {}
 
+  /** 그 달 탭은 있지만(제목이 그 달) 당직표 형식이 깨졌을 때 */
+  static class InvalidDutySheetException extends RuntimeException {
+    InvalidDutySheetException(YearMonth month) {
+      super(month + " 탭의 형식이 당직표가 아닙니다.");
+    }
+  }
+
   /**
-   * @return 날짜별 당직 (날짜 순). 제목이 다른 달이면 빈 값 (해당 달 탭이 없어서 Google이 첫 번째 탭을 준 경우)
+   * @return 날짜별 당직 (날짜 순). 제목이 없거나 다른 달이면 빈 값 (해당 달 탭이 없어서 Google이 첫 번째 탭을 준 경우)
+   * @throws InvalidDutySheetException 제목은 그 달인데 요일에 맞는 날짜 칸이 한 주보다 적을 때 (연결 후 형식이 바뀐 경우)
    */
   static Optional<Map<LocalDate, List<Slot>>> parse(List<List<String>> grid, YearMonth month) {
-    String title = month.getYear() + "년" + month.getMonthValue() + "월";
-    boolean titled =
-        grid.stream().limit(4).flatMap(List::stream).anyMatch(c -> compact(c).equals(title));
-    if (!titled) {
+    if (!titleMonth(grid).filter(month::equals).isPresent()) {
       return Optional.empty();
+    }
+    if (!isDutySheet(grid)) {
+      throw new InvalidDutySheetException(month);
     }
     Map<LocalDate, List<Slot>> days = new TreeMap<>();
     for (int row = 0; row < grid.size(); row++) {

@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import kr.ac.dongyang.loan.duty.DutySheetFetcher.SheetUnavailableException;
+import kr.ac.dongyang.loan.duty.DutySheetParser.InvalidDutySheetException;
 import kr.ac.dongyang.loan.duty.DutySheetParser.Slot;
 import kr.ac.dongyang.loan.duty.dto.MonthlyDutyResponse;
 import kr.ac.dongyang.loan.duty.dto.TodayDutyResponse;
@@ -54,6 +55,8 @@ public class DutyService {
       Pattern.compile(".*(휴일|휴무|공휴|시험|고사|방학|준비|대체|휴강|미운영|없음).*|-+");
 
   private static final String UNREADABLE = "연결된 당직표를 읽을 수 없습니다. 시트 공개 설정과 형식을 확인해 주세요.";
+  private static final String NOT_A_DUTY_SHEET =
+      "당직표 형식이 아닙니다. 탭 제목(예: 2026년 11월)과 일~토 달력 칸에 날짜가 있는지 확인해 주세요.";
 
   private final Clock clock;
   private final DutySheetFetcher fetcher;
@@ -100,7 +103,7 @@ public class DutyService {
             contacts.add(new Contact("당직자 " + (char) ('A' + contacts.size()), staff.getPhone()));
           }
         }
-      } catch (SheetUnavailableException e) {
+      } catch (SheetUnavailableException | InvalidDutySheetException e) {
         log.warn("오늘 당직표를 읽지 못했습니다: {}", e.getMessage());
       }
     }
@@ -119,6 +122,8 @@ public class DutyService {
       loaded = load(sheetId.get(), ym);
     } catch (SheetUnavailableException e) {
       throw ApiException.conflict(UNREADABLE);
+    } catch (InvalidDutySheetException e) {
+      throw ApiException.conflict(NOT_A_DUTY_SHEET);
     }
     if (loaded.isEmpty()) {
       // 시트는 연결돼 있지만 그 달 탭이 없음
@@ -164,7 +169,7 @@ public class DutyService {
       throw ApiException.conflict("시트를 읽을 수 없습니다. \"링크가 있는 모든 사용자 보기\"로 공개했는지 확인해 주세요.");
     }
     if (!DutySheetParser.isDutySheet(CsvReader.read(csv))) {
-      throw ApiException.conflict("당직표 형식이 아닙니다. 탭 제목(예: 2026년 11월)과 일~토 달력 칸에 날짜가 있는지 확인해 주세요.");
+      throw ApiException.conflict(NOT_A_DUTY_SHEET);
     }
     transaction.executeWithoutResult(
         status -> {

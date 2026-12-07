@@ -1,6 +1,7 @@
 package kr.ac.dongyang.loan.duty;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -47,7 +48,7 @@ class DutySheetParserTests {
   }
 
   @Test
-  void 요일과_칸_위치가_맞지_않는_숫자는_날짜로_보지_않는다() {
+  void 요일과_칸_위치가_맞지_않는_숫자는_날짜로_보지_않아_형식_오류다() {
     // 2026-12-01은 화요일(3번 칸)인데 2번 칸에 있음
     String shifted =
         """
@@ -56,8 +57,9 @@ class DutySheetParserTests {
         "","","가나다","나다라","","","","",""
         """;
 
-    assertThat(DutySheetParser.parse(CsvReader.read(shifted), YearMonth.of(2026, 12)))
-        .hasValueSatisfying(days -> assertThat(days).isEmpty());
+    // 제목은 그 달인데 요일에 맞는 날짜가 없으므로 탭이 없는 것이 아니라 형식이 깨진 것으로 봅니다.
+    assertThatThrownBy(() -> DutySheetParser.parse(CsvReader.read(shifted), YearMonth.of(2026, 12)))
+        .isInstanceOf(DutySheetParser.InvalidDutySheetException.class);
   }
 
   @Test
