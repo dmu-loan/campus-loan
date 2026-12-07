@@ -1,6 +1,8 @@
 import { apiClient } from "../../../lib/apiClient.js";
 
 const base = "/api/admin";
+export class LoanInputError extends Error {}
+
 export const statusLabels = {
   RENTED: "대여 중",
   OVERDUE: "기한 경과",
@@ -35,9 +37,11 @@ export function approveApplication(id, fields) {
       ? null
       : String(fields.get("exceptionReason") || "").trim();
   if (!unitIds.length || !staffId)
-    throw new Error("고유번호와 담당 임원을 선택하세요.");
+    throw new LoanInputError("고유번호와 담당 임원을 선택하세요.");
   if (exceptionReason === "")
-    throw new Error("보증금 또는 학생증을 받지 않은 사유를 입력하세요.");
+    throw new LoanInputError(
+      "보증금 또는 학생증을 받지 않은 사유를 입력하세요.",
+    );
   return post("/applications/" + id + "/approve", {
     unitIds,
     staffId,
@@ -57,7 +61,7 @@ export function returnLoan(loan, fields) {
   const cardReturned =
     loan.cardReceived && !loan.cardReturned && fields.has("cardReturned");
   if (settling && !depositReturned && !cardReturned)
-    throw new Error("이번에 돌려준 항목을 선택하세요.");
+    throw new LoanInputError("이번에 돌려준 항목을 선택하세요.");
   return post("/loans/" + loan.id + (settling ? "/settle" : "/return"), {
     depositReturned,
     cardReturned,
