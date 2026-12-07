@@ -167,6 +167,18 @@ class StudentApiTests {
   }
 
   @Test
+  void 운영시간이_지난_뒤_같은_신청서를_다시_보내도_처음과_같은_결과를_돌려준다() throws Exception {
+    String body = application(UUID.randomUUID().toString(), umbrella.getId());
+    apply(body).andExpect(jsonPath("$.dueAt").value("2026-12-10T17:00:00"));
+
+    clock.set(LocalDateTime.of(2026, 12, 9, 18, 0));
+
+    apply(body)
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.dueAt").value("2026-12-10T17:00:00"));
+  }
+
+  @Test
   void 입력_형식이_틀리면_400() throws Exception {
     String valid = application(UUID.randomUUID().toString(), umbrella.getId());
 

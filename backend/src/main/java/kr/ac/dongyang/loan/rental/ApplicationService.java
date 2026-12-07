@@ -3,6 +3,7 @@ package kr.ac.dongyang.loan.rental;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 import kr.ac.dongyang.loan.borrower.Borrower;
 import kr.ac.dongyang.loan.borrower.BorrowerRepository;
@@ -63,7 +64,7 @@ public class ApplicationService {
     // 같은 신청서를 다시 보냈으면(네트워크 재시도 등) 새로 접수하지 않고 처음 결과를 돌려줍니다.
     Optional<RentalRequest> existing = requests.findByRequestToken(body.requestToken());
     if (existing.isPresent()) {
-      return toResponse(existing.get(), calendar, now);
+      return toResponse(existing.get());
     }
 
     // 400: 입력 형식
@@ -94,7 +95,7 @@ public class ApplicationService {
 
     // 409: 학번 상태
     // 학번 행을 잠가 같은 학번이 여러 기기에서 동시에 신청해도 한 건만 접수합니다.
-    // 처음 신청하는 학번이 동시에 들어오면 학번 행 중복 저장이 409로 막힙니다.
+    // 처음 신청하는 학번이 동시에 들어오면 학번 행 저장이 겹쳐 실패하고, 컨트롤러가 한 번 더 시도합니다.
     Optional<Borrower> found = borrowers.findForUpdate(body.studentNo());
     if (found.isPresent()) {
       if (found.get().isSuspended()) {
@@ -103,7 +104,15 @@ public class ApplicationService {
       if (loans.existsByRequestBorrowerStudentNoAndReturnedAtIsNull(body.studentNo())) {
         throw ApiException.conflict("반납하지 않은 물품이 있어 신청할 수 없습니다.");
       }
-      if (requests.existsByBorrowerStudentNoAndStatus(body.studentNo(), RequestStatus.PENDING)) {
+      // 잠금을 기다린 사이 다른 요청이 넣은 신청까지 보도록 잠금 조회로 최신 값을 읽습니다.
+      List<RentalRequest> pending =
+          requests.findForUpdateByStudentNoAndStatus(body.studentNo(), RequestStatus.PENDING);
+      Optional<RentalRequest> same =
+          pending.stream().filter(r -> r.getRequestToken().equals(body.requestToken())).findFirst();
+      if (same.isPresent()) {
+        return toResponse(same.get(), calendar);
+      }
+      if (!pending.isEmpty()) {
         throw ApiException.conflict("승인 대기 중인 신청이 있어 새로 신청할 수 없습니다.");
       }
     }
@@ -120,15 +129,20 @@ public class ApplicationService {
                 body.faculty(),
                 body.department(),
                 now));
-    return toResponse(request, calendar, now);
+    return toResponse(request, calendar);
   }
 
-  private static ApplicationResponse toResponse(
-      RentalRequest request, OperatingCalendar calendar, LocalDateTime now) {
+  /** 다시 보낸 신청서에도 처음과 같은 응답을 주려고 신청 시각 기준으로 반납 기한을 계산합니다. */
+  private ApplicationResponse toResponse(RentalRequest request) {
+    return toResponse(request, calendarService.load(request.getConsentAt().toLocalDate()));
+  }
+
+  private static ApplicationResponse toResponse(RentalRequest request, OperatingCalendar calendar) {
     Item item = request.getItem();
+    LocalDateTime appliedAt = request.getConsentAt();
     LocalDateTime dueAt =
-        calendar.status(now).open()
-            ? calendar.dueAt(item.getReturnPolicy(), now).orElse(null)
+        calendar.status(appliedAt).open()
+            ? calendar.dueAt(item.getReturnPolicy(), appliedAt).orElse(null)
             : null;
     return new ApplicationResponse(request.getId(), request.getStatus(), item.getName(), dueAt);
   }
