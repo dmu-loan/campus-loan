@@ -94,7 +94,7 @@ public class AdminStaffService {
       if (account.getId().equals(admin.accountId())) {
         throw ApiException.conflict("본인은 비활성화할 수 없습니다.");
       }
-      if (account.getRole() == Role.MASTER && accounts.countActiveMasters() <= 1) {
+      if (account.getRole() == Role.MASTER && accounts.lockActiveMasters().size() <= 1) {
         throw ApiException.conflict("마지막 남은 마스터는 비활성화할 수 없습니다.");
       }
       account.revoke(passwordEncoder.encode(UUID.randomUUID().toString()));
@@ -133,7 +133,7 @@ public class AdminStaffService {
     } else {
       if (account.getRole() == Role.MASTER
           && body.role() != Role.MASTER
-          && accounts.countActiveMasters() <= 1) {
+          && accounts.lockActiveMasters().size() <= 1) {
         throw ApiException.conflict("마지막 남은 마스터의 권한은 낮출 수 없습니다.");
       }
       account.changeUsername(body.username());
