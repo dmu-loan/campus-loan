@@ -48,6 +48,19 @@ public class Unit {
     this.code = code;
   }
 
+  /** 승인할 때 대여 중으로 바꿉니다. */
+  public void rent() {
+    if (status != UnitStatus.AVAILABLE) {
+      throw new IllegalStateException("대여 가능한 고유번호가 아닙니다: " + code);
+    }
+    status = UnitStatus.RENTED;
+  }
+
+  /** 반납하면 다시 대여 가능으로 돌립니다. */
+  public void giveBack() {
+    status = UnitStatus.AVAILABLE;
+  }
+
   public Long getId() {
     return id;
   }

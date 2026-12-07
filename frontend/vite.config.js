@@ -17,6 +17,7 @@ function serveMocks(server, demo) {
       if (
         path !== "/api/applications" &&
         path !== "/api/admin/dashboard" &&
+        path !== "/api/admin/stats" &&
         !/^\/api\/admin\/(applications|loans)(\/|$)/.test(path)
       )
         return next();

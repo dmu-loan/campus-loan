@@ -16,6 +16,8 @@ spring:
       hibernate:
         jdbc:
           time_zone: Asia/Seoul
+        # 대여의 고유번호처럼 지연 로딩하는 연관을 한 번에 묶어 읽습니다 (N+1 방지).
+        default_batch_fetch_size: 100
   flyway:
     enabled: true
     locations: classpath:db/migration
