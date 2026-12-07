@@ -1,3 +1,5 @@
+import { createStudentSubmission } from "./studentSubmission.js";
+
 // Vite 데모 서버 한 번의 실행 동안만 상태를 보관한다.
 export function createLoanDemo(seed) {
   const applications = seed.requests.map(
@@ -42,6 +44,7 @@ export function createLoanDemo(seed) {
         ? "OVERDUE"
         : "RENTED",
   }));
+  const submitStudent = createStudentSubmission(applications, loans, seed.home);
   function settlementStatus(l) {
     return (l.depositReceived && !l.depositReturned) ||
       (l.cardReceived && !l.cardReturned)
@@ -53,6 +56,8 @@ export function createLoanDemo(seed) {
   return function dispatch(method, target, body = {}) {
     const url = new URL(target, "http://localhost");
     const path = url.pathname;
+    if (path === "/api/applications" && method === "POST")
+      return submitStudent(body);
     const match =
       /^\/api\/admin\/(applications|loans)(?:\/(\d+))?(?:\/(approve|return|settle|cancel))?$/.exec(
         path,
