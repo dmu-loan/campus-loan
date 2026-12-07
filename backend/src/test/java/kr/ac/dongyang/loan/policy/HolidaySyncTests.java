@@ -39,7 +39,7 @@ class HolidaySyncTests {
          ]},"numOfRows":100,"pageNo":1,"totalCount":4}}}
         """;
 
-    assertThat(HolidayApiParser.parse(JSON.readTree(body)))
+    assertThat(HolidayApiParser.parse(JSON.readTree(body), 2026))
         .containsExactly(
             new ParsedHoliday(LocalDate.of(2026, 1, 1), "1월1일"),
             new ParsedHoliday(LocalDate.of(2026, 2, 17), "설날·대체공휴일"));
@@ -57,9 +57,9 @@ class HolidaySyncTests {
         {"response":{"header":{"resultCode":"00"},"body":{"items":"","totalCount":0}}}
         """;
 
-    assertThat(HolidayApiParser.parse(JSON.readTree(one)))
+    assertThat(HolidayApiParser.parse(JSON.readTree(one), 2026))
         .containsExactly(new ParsedHoliday(LocalDate.of(2026, 12, 25), "기독탄신일"));
-    assertThat(HolidayApiParser.parse(JSON.readTree(none))).isEmpty();
+    assertThat(HolidayApiParser.parse(JSON.readTree(none), 2026)).isEmpty();
   }
 
   @Test
@@ -69,7 +69,7 @@ class HolidaySyncTests {
         {"response":{"header":{"resultCode":"30","resultMsg":"SERVICE_KEY_IS_NOT_REGISTERED_ERROR"}}}
         """;
 
-    assertThatThrownBy(() -> HolidayApiParser.parse(JSON.readTree(error)))
+    assertThatThrownBy(() -> HolidayApiParser.parse(JSON.readTree(error), 2026))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("30");
   }
@@ -89,5 +89,43 @@ class HolidaySyncTests {
     assertThat(holidayRepository.findAll())
         .extracting(Holiday::getName)
         .containsExactlyInAnyOrder("어린이날", "기독탄신일", "내년");
+  }
+
+  @Test
+  void 잘리거나_형식이_다른_응답은_예외라_기존_값을_지우지_않는다() {
+    String truncated =
+        """
+        {"response":{"header":{"resultCode":"00"},"body":{"items":{"item":
+          {"dateName":"기독탄신일","isHoliday":"Y","locdate":20261225}},"totalCount":15}}}
+        """;
+    String noBody =
+        """
+        {"response":{"header":{"resultCode":"00"}}}
+        """;
+    String otherYear =
+        """
+        {"response":{"header":{"resultCode":"00"},"body":{"items":{"item":
+          {"dateName":"1월1일","isHoliday":"Y","locdate":20270101}},"totalCount":1}}}
+        """;
+    String noName =
+        """
+        {"response":{"header":{"resultCode":"00"},"body":{"items":{"item":
+          {"dateName":" ","isHoliday":"Y","locdate":20261225}},"totalCount":1}}}
+        """;
+
+    for (String body : List.of(truncated, noBody, otherYear, noName)) {
+      assertThatThrownBy(() -> HolidayApiParser.parse(JSON.readTree(body), 2026))
+          .isInstanceOf(IllegalStateException.class);
+    }
+  }
+
+  @Test
+  void 정상_응답이라도_목록이_비어_있으면_기존_값을_유지한다() {
+    LocalDateTime now = LocalDateTime.of(2026, 1, 1, 4, 0);
+    holidayRepository.save(new Holiday(LocalDate.of(2027, 1, 1), "1월1일", now));
+
+    assertThat(syncService.replaceYear(2027, List.of())).isFalse();
+
+    assertThat(holidayRepository.findAll()).extracting(Holiday::getName).containsExactly("1월1일");
   }
 }
