@@ -116,7 +116,7 @@ export function ApplicationPage() {
     setRemember(false);
     setForm({ item: form.item, consent: false });
   }
-  if (!home.open)
+  if (!home.open && step !== 4 && !token.current)
     return (
       <section className="panel">
         <h1>대여 신청이 마감됐어요</h1>
