@@ -1,6 +1,7 @@
 package kr.ac.dongyang.loan.rental;
 
 import jakarta.persistence.LockModeType;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -33,6 +34,8 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
   List<RentalRequest> search(RequestStatus status, String q);
 
   long countByStatus(RequestStatus status);
+
+  long countByCreatedAtGreaterThanEqualAndCreatedAtLessThan(LocalDateTime from, LocalDateTime to);
 
   /** 학번별 가장 최근 신청서의 이름 [학번, 이름] */
   @Query(

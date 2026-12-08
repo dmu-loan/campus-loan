@@ -8,7 +8,31 @@
 - 실제 API 실행에 필요한 Spring Boot·MySQL 설정은 [루트 README](../README.md)의 설치 절차를 참고합니다.
 - 테스트용 계정·데이터는 운영 계정·데이터와 분리합니다. 실제 비밀번호, API 키, 학생 개인정보를 저장소나 캡처에 포함하지 않습니다.
 
+### 최신 코드 받기 (Windows PowerShell)
+
+이미 복제한 저장소에서는 작업 중인 변경 사항을 먼저 확인하고, 통합 브랜치 `develop`을 받습니다.
+
+```powershell
+git status
+git switch develop
+git pull --ff-only origin develop
+node -v
+```
+
+로컬 수정이나 분기된 커밋이 있으면 먼저 확인하고 정리합니다. 초기화 또는 강제 덮어쓰기는 하지 않습니다. 최초 복제 시에는 `git clone --branch develop https://github.com/dmu-loan/campus-loan.git`을 사용합니다.
+
 ### 실제 API 연결
+
+Windows에서 처음 실행하는 경우 Docker Desktop, JDK 17, Node.js 22.21.0을 준비합니다. 저장소 루트에 `.env`가 없다면 `Copy-Item .env.example .env`로 생성한 후 DB 비밀번호와 최고 관리자 계정 비밀번호를 설정합니다. 기존 `.env`를 덮어쓰지 않습니다.
+
+```powershell
+docker compose up -d
+docker compose ps
+cd backend
+.\gradlew.bat bootRun
+```
+
+MySQL이 healthy인 것을 확인하고 Spring을 실행합니다. 최고 관리자 계정은 `ADMIN_USERNAME`(기본 hanultari) 및 `ADMIN_PASSWORD`(8자 이상, UTF-8 72바이트 이하) 설정으로 자동 준비됩니다. 새 DB에는 초기 운영 정책만 들어가므로, 실제 신청·승인 검증 전에 테스트용 물품·고유번호·임원을 등록해야 합니다. 기본 운영 정책은 평일 09:00~17:00, 신청 마감 16:30(서울 기준)입니다. 테스트 DB에서만 운영 정책을 조정합니다. SOLAPI 등 외부 서비스 설정은 실제 검증 전까지 비워 둡니다.
 
 Spring 서버를 8080 포트에서 먼저 실행한 후, 별도 터미널에서 저장소 루트를 기준으로 실행합니다.
 
@@ -29,7 +53,7 @@ npm run build
 npm run preview -- --mode demo
 ```
 
-데모는 `demo / demo` 계정(ADMIN)과 일부 모의 API를 사용합니다. 실제 서버 연결·권한·외부 서비스 검증을 대체하지 않습니다. 구현되지 않은 데모 API는 실제 서버로 전달될 수 있으므로 운영 서버에 연결하지 않습니다. 기본 모드의 잔여 관리자 예시 데이터 경로 격리는 Issue #78에서 별도 마무리합니다.
+데모는 `demo / demo` 계정(ADMIN)과 일부 모의 API를 사용합니다. 실제 서버 연결·권한·외부 서비스 검증을 대체하지 않습니다. 구현되지 않은 데모 API는 실제 서버로 전달될 수 있으므로 운영 서버에 연결하지 않습니다. 기본 모드의 잔여 관리자 예시 데이터 경로 격리는 Issue #78 / PR #96(리뷰 대기)에서 처리합니다. #96 병합 후에는 지원하지 않는 데모 API가 501로 응답하며 실제 서버에 전달되지 않도록 변경됩니다.
 
 ```sh
 npm run preview
@@ -48,7 +72,7 @@ npm run preview
 | 관리자 | `/admin/stock`, `/admin/people` | 물품·학생·이용 제한 |
 | 관리자 | `/admin/stats`, `/admin/audit` | 이용 통계·작업 이력 |
 | 관리자 | `/admin/settings`, `/admin/staff` | 운영 정책·임원·계정 관리 |
-| 관리자 | `/admin/duty` | 당직표 (PR #67 병합 후 사용) |
+| 관리자 | `/admin/duty` | 당직표 |
 
 관리자 인증은 세션 쿠키와 CSRF 헤더를 사용합니다. 로그인·로그아웃·현재 계정 조회는 `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`입니다. MASTER 전용 동작은 화면과 서버에서 각각 권한을 확인하며, 최종 권한 판단은 서버가 담당합니다.
 
@@ -80,4 +104,4 @@ npm run build
 
 GitHub Actions의 `frontend` 및 `ci-result`를 확인합니다. 단위 테스트·모의 fetch 성공과 실제 Spring·브라우저 검증 결과는 구분해 기록합니다.
 
-최종 시연 동선 및 통합 QA 체크리스트는 [FE 검증·인수인계](docs/qa-handover.md)를 참고합니다. 기능 PR이 모두 병합되면 잔여 경로와 데모 범위를 다시 확인합니다.
+최종 시연 동선 및 통합 QA 체크리스트는 [FE 최종 시연·검증](docs/qa-handover.md)를 참고합니다. 기능 PR이 모두 병합되면 잔여 경로와 데모 범위를 다시 확인합니다.

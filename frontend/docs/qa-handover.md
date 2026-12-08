@@ -1,11 +1,11 @@
-# FE 통합 QA · 인수인계 (초안)
+# FE 최종 시연 · 통합 QA (초안)
 
 관련 이슈: #81, #79, #77. 실제 통합 검증 전 체크리스트이며 완료 증적이 아닙니다.
 
 ## 시연 준비
 
-- [ ] 최신 develop 커밋 SHA와 GitHub Actions 실행 번호 기록
-- [ ] 테스트 전용 DB, 가상 학생·물품·관리자 계정 준비
+- [x] 현재 develop da789a8 및 CI 48025593536 기록 (최종 병합 후 재확인)
+- [ ] 테스트 전용 DB, 가상 학생·물품·관리자 계정 준비 (새 DB는 운영 정책만 초기화; 물품·고유번호·임원 등록 필요)
 - [ ] 외부 문자 발송을 차단한 테스트 환경 사용. 실제 서비스 키 및 실제 연락처는 시연·테스트에 사용하지 않음
 - [ ] 서울 시간 기준 운영 가능 시간 및 휴무 조건 확인
 - [ ] FE lint/test/build와 production preview 확인
@@ -46,13 +46,18 @@
 | #89 최신 head 검증 | [48018860809](https://github.com/dmu-loan/campus-loan/actions/runs/48018860809) | 56/56, lint·build 성공 |
 | #62 병합 후 develop | [48019384485](https://github.com/dmu-loan/campus-loan/actions/runs/48019384485) | CI 성공 |
 | #93 병합 후 develop | [48019528593](https://github.com/dmu-loan/campus-loan/actions/runs/48019528593) | CI 성공 |
+| #46 병합 후 develop (BE) | [48020967449](https://github.com/dmu-loan/campus-loan/actions/runs/48020967449) | backend check 성공 |
+| #67·#89 병합 후 develop (FE) | [48025593536](https://github.com/dmu-loan/campus-loan/actions/runs/48025593536) | 65/65, lint·build 성공 |
+| #96 개별 PR | [48025734911](https://github.com/dmu-loan/campus-loan/actions/runs/48025734911) | 67/67, lint·build 성공 (미병합) |
+| #97 개별 PR | [48025992401](https://github.com/dmu-loan/campus-loan/actions/runs/48025992401) | 65/65, lint·build 성공 (미병합) |
 
-최종 develop 기준 결과는 기능·품질 PR 병합 후 추가합니다. 실제 브라우저·Spring 통합 결과를 자동화 증적으로 대체하지 않습니다.
+최신 FE develop 및 BE #46 검증은 변경 영역별 실행입니다. 최종 develop의 FE·BE 동시 검사와 실제 브라우저 QA는 별도 실행합니다. 실제 브라우저·Spring 통합 결과를 자동화 증적으로 대체하지 않습니다.
 
 ## 완료 전 확인
 
-- [ ] #67, #89 및 BE 선행 PR 병합 상태 확인
-- [ ] #78 Mock 격리와 #85 오류 UI 확대 확인
+- [x] #67·#89 및 BE #41~46 병합 확인
+- [ ] BE #47 최종 병합 확인
+- [ ] #96 Mock 격리와 #97 오류 UI 확대 리뷰·병합 확인
 - [ ] 최종 README 경로·실행·데모 범위 갱신
 - [ ] 실제 QA 결과, 문제 재현 조건, 캡처(개인정보 제거) 및 GitHub Issue 기록
-- [ ] FE Notion 작업 보드·인수인계 문서 최신화
+- [ ] FE Notion 작업 보드·최종 시연·검증 문서 최신화
