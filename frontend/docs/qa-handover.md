@@ -4,9 +4,10 @@
 
 ## 시연 준비
 
-- [x] 현재 develop da789a8 및 CI 48025593536 기록 (최종 병합 후 재확인)
+- [x] 현재 develop fba0757 및 CI 48033265413 기록 (최종 병합 후 재확인)
 - [ ] 테스트 전용 DB, 가상 학생·물품·관리자 계정 준비 (새 DB는 운영 정책만 초기화; 물품·고유번호·임원 등록 필요)
 - [ ] 외부 문자 발송 차단: `SOLAPI_API_KEY`, `SOLAPI_API_SECRET`, `SOLAPI_SENDER` 미설정 확인. 운영 키 및 실제 연락처 사용 금지.
+- [ ] 실제 발송 테스트가 필요한 경우, 기존 대기 문자가 없는 새 격리 테스트 DB와 동의한 본인 번호만 사용. 기존 DB 초기화(`docker compose down -v`)는 데이터 전체 삭제이므로 폐기 가능한 로컬 테스트 DB임을 확인한 경우에만 허용하고 운영·공유 DB에서는 실행 금지.
 - [ ] Flyway V2 적용 및 가짜 발송기 테스트 결과 확인. SENT는 SOLAPI 접수이지 단말 수신 확인이 아님.
 - [ ] 서울 시간 기준 운영 가능 시간 및 휴무 조건 확인
 - [ ] FE lint/test/build와 production preview 확인
@@ -29,7 +30,7 @@
 | --- | --- | --- | --- |
 | 신청 | 운영 종료·재고 소진·물품 삭제·응답 유실·동일 토큰 재시도·중복 클릭 | #84 | 미검증 |
 | 권한 | ADMIN/MASTER 메뉴 차이, 401/403/409, 비밀번호 변경 후 기존 세션 만료 | #37, #56 | 미검증 |
-| 이미지 | 등록·교체·삭제 및 비정상 경로 차단 | #53, #75 | 미검증 |
+| 이미지 | 등록·교체 및 비정상 경로 차단 (사진만 삭제하는 API는 없음) | #53, #75 | 미검증 |
 | 학생 검색 | 이름·학번 검색 후 주소 및 방문 기록 미노출, 상세 변경 후 재조회 | #54, #77 | 미검증 |
 | 운영 정책 | 운영시간 변경, 휴무 등록·삭제, 공휴일 2000~2100 범위 | #55 | 미검증 |
 | 당직표 | 시트 미연결·탭 없음·빈 탭·형식 오류 409 및 학생 연락 버튼 | #57 | 미검증 |
@@ -52,7 +53,7 @@
 | #96 개별 PR | [48025734911](https://github.com/dmu-loan/campus-loan/actions/runs/48025734911) | 67/67, lint·build 성공 (이후 병합) |
 | #97 개별 PR | [48025992401](https://github.com/dmu-loan/campus-loan/actions/runs/48025992401) | 65/65, lint·build 성공 (이후 병합) |
 
-#47 병합 후 [BE CI 48032586923](https://github.com/dmu-loan/campus-loan/actions/runs/48032586923) 성공, #96 병합 후 [FE CI 48033140295](https://github.com/dmu-loan/campus-loan/actions/runs/48033140295) 성공. #97 병합 커밋 `fba0757`의 CI 및 최종 전체 검사 결과는 별도 확인합니다.
+#47 병합 후 [BE CI 48032586923](https://github.com/dmu-loan/campus-loan/actions/runs/48032586923) 성공, #96 병합 후 [FE CI 48033140295](https://github.com/dmu-loan/campus-loan/actions/runs/48033140295) 성공. #97 병합 커밋 `fba0757`의 [FE CI 48033265413](https://github.com/dmu-loan/campus-loan/actions/runs/48033265413) 67/67 성공. #98 데모 프록시 완전 분리 [CI 48035803671](https://github.com/dmu-loan/campus-loan/actions/runs/48035803671) 70/70 성공(미병합); 가상 HTTP 서버로 Vite dev/preview 일반·데모 4개 조합을 검증했습니다. 최종 전체 검사 결과는 별도 확인합니다.
 
 최신 FE develop 및 BE 검증은 변경 영역별 실행입니다. 최종 develop의 FE·BE 동시 검사와 실제 브라우저 QA는 별도 실행합니다. 실제 브라우저·Spring 통합 결과를 자동화 증적으로 대체하지 않습니다.
 
