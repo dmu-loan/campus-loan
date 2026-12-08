@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   NavLink,
   Outlet,
-  useRouteLoaderData,
   useLoaderData,
   useLocation,
   useMatches,
@@ -13,9 +12,7 @@ import { Brand } from "../components/Brand";
 import { Dialog } from "../components/Dialog";
 import { Rows } from "../features/admin/components/Rows";
 import { adminPath, pages } from "../features/admin/navigation";
-import { formatDate as fmt } from "../utils/formatDate";
 export function AdminLayout() {
-  const data = useRouteLoaderData("admin-examples");
   const navigate = useNavigate();
   const account = useLoaderData();
   const [busy, setBusy] = useState(false);
@@ -72,9 +69,8 @@ export function AdminLayout() {
         <main id="app">
           <div className="sectiontitle">
             <h1>{title}</h1>
-            {data && <small>{fmt(data.home.now)} 기준</small>}
           </div>
-          <Outlet context={{ data, setDetail, account }} />
+          <Outlet context={{ setDetail, account }} />
         </main>
       </div>
       {detail && (
