@@ -51,12 +51,7 @@ function NotFound() {
     </main>
   );
 }
-const adminPages = {
-  staff: async () => ({
-    Component: (await import("../features/admin/operations/StaffPage"))
-      .StaffPage,
-  }),
-};
+const adminPages = {};
 export const router = createBrowserRouter([
   {
     Component: Root,
@@ -175,6 +170,14 @@ export const router = createBrowserRouter([
                 action: api.changeSettings,
                 ErrorBoundary: screen.SettingsError,
               };
+            },
+          },
+          {
+            path: "staff",
+            handle: { title: pages.staff },
+            lazy: async () => {
+              const screen = await import("../features/admin/operations/StaffPage");
+              return { Component: screen.StaffPage, loader: screen.loadStaff, ErrorBoundary: screen.StaffError };
             },
           },
           {

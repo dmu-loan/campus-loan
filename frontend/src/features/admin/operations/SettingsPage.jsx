@@ -1,5 +1,6 @@
 import { Form, useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router-dom";
 import { Record } from "../components/Record";
+import { HOLIDAY_YEAR_MIN, HOLIDAY_YEAR_MAX } from "./policy";
 
 function Result({ fetcher }) {
   return (
@@ -111,9 +112,10 @@ export function SettingsPage() {
         <h2>공휴일</h2>
         <Form method="get" key={year + ":" + includePast}>
           {includePast && <input type="hidden" name="includePast" value="true" />}
-          <label>조회 연도<input name="year" type="number" min="1" max="9999" defaultValue={year} required /></label>
+          <label>조회 연도<input name="year" type="number" min={HOLIDAY_YEAR_MIN} max={HOLIDAY_YEAR_MAX} step="1" defaultValue={year} required /></label>
           <button disabled={busy}>조회</button>
         </Form>
+        <p className="hint">공휴일 조회는 2000년부터 2100년까지 가능합니다.</p>
         <p>{policy.useHolidays ? "공휴일에 자동 휴무합니다." : "공휴일 자동 휴무를 사용하지 않습니다."}</p>
         {holidays.error ? (
           <>
