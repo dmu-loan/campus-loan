@@ -1,5 +1,6 @@
 import { Form, useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router-dom";
 import { Record } from "../components/Record";
+import { LoadErrorPanel } from "../components/LoadErrorPanel";
 import { HOLIDAY_YEAR_MIN, HOLIDAY_YEAR_MAX } from "./policy";
 
 function Result({ fetcher }) {
@@ -15,13 +16,8 @@ export function SettingsError() {
   const error = useRouteError();
   const { revalidate, state } = useRevalidator();
   return (
-    <section className="panel">
-      <h2>운영 설정을 불러오지 못했어요</h2>
-      <p role="alert">{error.message}</p>
-      <button disabled={state === "loading"} onClick={() => revalidate()}>
-        다시 조회
-      </button>
-    </section>
+    <LoadErrorPanel className="panel" title="운영 설정을 불러오지 못했어요"
+      message={error?.message || "운영 설정을 불러오지 못했어요"} busy={state === "loading"} onRetry={revalidate} />
   );
 }
 
@@ -118,10 +114,7 @@ export function SettingsPage() {
         <p className="hint">공휴일 조회는 2000년부터 2100년까지 가능합니다.</p>
         <p>{policy.useHolidays ? "공휴일에 자동 휴무합니다." : "공휴일 자동 휴무를 사용하지 않습니다."}</p>
         {holidays.error ? (
-          <>
-            <p role="alert">{holidays.error}</p>
-            <button disabled={state === "loading" || busy} onClick={() => revalidate()}>다시 조회</button>
-          </>
+          <LoadErrorPanel message={holidays.error} busy={state === "loading" || busy} onRetry={revalidate} />
         ) : (
           <>
             {holidays.rows.map((holiday) => (

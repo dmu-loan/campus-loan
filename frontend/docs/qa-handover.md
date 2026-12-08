@@ -49,17 +49,21 @@
 | #93 병합 후 develop | [48019528593](https://github.com/dmu-loan/campus-loan/actions/runs/48019528593) | CI 성공 |
 | #46 병합 후 develop (BE) | [48020967449](https://github.com/dmu-loan/campus-loan/actions/runs/48020967449) | backend check 성공 |
 | #67·#89 병합 후 develop (FE) | [48025593536](https://github.com/dmu-loan/campus-loan/actions/runs/48025593536) | 65/65, lint·build 성공 |
-| #96 개별 PR | [48025734911](https://github.com/dmu-loan/campus-loan/actions/runs/48025734911) | 67/67, lint·build 성공 (미병합) |
-| #97 개별 PR | [48025992401](https://github.com/dmu-loan/campus-loan/actions/runs/48025992401) | 65/65, lint·build 성공 (미병합) |
+| #96 개별 PR | [48025734911](https://github.com/dmu-loan/campus-loan/actions/runs/48025734911) | 67/67, lint·build 성공 (이후 병합) |
+| #97 개별 PR | [48025992401](https://github.com/dmu-loan/campus-loan/actions/runs/48025992401) | 65/65, lint·build 성공 (이후 병합) |
 
-최신 FE develop 및 BE #46 검증은 변경 영역별 실행입니다. 최종 develop의 FE·BE 동시 검사와 실제 브라우저 QA는 별도 실행합니다. 실제 브라우저·Spring 통합 결과를 자동화 증적으로 대체하지 않습니다.
+#47 병합 후 [BE CI 48032586923](https://github.com/dmu-loan/campus-loan/actions/runs/48032586923) 성공, #96 병합 후 [FE CI 48033140295](https://github.com/dmu-loan/campus-loan/actions/runs/48033140295) 성공. #97 병합 커밋 `fba0757`의 CI 및 최종 전체 검사 결과는 별도 확인합니다.
+
+최신 FE develop 및 BE 검증은 변경 영역별 실행입니다. 최종 develop의 FE·BE 동시 검사와 실제 브라우저 QA는 별도 실행합니다. 실제 브라우저·Spring 통합 결과를 자동화 증적으로 대체하지 않습니다.
 
 ## 완료 전 확인
 
 - [x] #67·#89 및 BE #41~46 병합 확인
 - [x] BE #47 최종 병합 확인 (`fbf0ca7`)
-- [ ] #47 병합 후 develop CI 및 실제 통합 검증
-- [ ] #96 Mock 격리와 #97 오류 UI 확대 리뷰·병합 확인
+- [x] #47 병합 후 [develop BE CI 성공](https://github.com/dmu-loan/campus-loan/actions/runs/48032586923)
+- [ ] 실제 통합 검증
+- [x] #96 Mock 격리와 #97 오류 UI 확대 리뷰·병합 확인
+- [ ] 실제 Vite dev/preview 및 브라우저 오류 복구 확인
 - [ ] 최종 README 경로·실행·데모 범위 갱신
 - [ ] 실제 QA 결과, 문제 재현 조건, 캡처(개인정보 제거) 및 GitHub Issue 기록
 - [ ] FE Notion 작업 보드·최종 시연·검증 문서 최신화
