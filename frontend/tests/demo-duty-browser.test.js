@@ -109,7 +109,7 @@ async function closeChrome(chrome) {
   }
 }
 
-test("실제 demo preview 학생 홈과 연락 화면의 빈 당직 목록 표시", { timeout: 90000 }, async (t) => {
+test("실제 demo preview 당직 빈 목록 및 가상 응답 UI 계약 검증", { timeout: 90000 }, async (t) => {
   const executable = await browserPath();
   if (!executable) {
     if (process.env.CI) assert.fail("Chromium required for demo browser QA");
@@ -157,6 +157,62 @@ test("실제 demo preview 학생 홈과 연락 화면의 빈 당직 목록 표�
       assert.equal(await cdp.eval("document.documentElement.scrollWidth <= innerWidth"),true);
       t.diagnostic("PASS demo duty empty state: " + path);
     }
+    // Synthetic response contract only; never connect external Sheets or call a phone.
+    const {identifier} = await cdp.send("Page.addScriptToEvaluateOnNewDocument", {source:`(() => {
+      const original=window.fetch.bind(window);
+      let connected=false;
+      window.__qaDutyReads=0; window.__qaSheetSaved=null;
+      const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
+      window.fetch=async(input,init)=>{
+        const u=new URL(input instanceof Request?input.url:input,location.href);
+        if(u.pathname==="/api/duty/today") {
+          if(++window.__qaDutyReads===1) return json({message:"QA 당직 조회 오류"},503);
+          return json({date:"2026-12-09",slots:[
+            {label:"1교시",phone:"010-0000-0000",name:"QA 가상 임원",position:"QA 직급"},
+            {label:"2교시",phone:"invalid",name:"QA 가상 임원",position:"QA 직급"}
+          ]});
+        }
+        if(u.pathname==="/api/admin/duty/source" && init?.method==="PUT") {
+          window.__qaSheetSaved=JSON.parse(init.body).sheet;
+          connected=true; return json({sheetConnected:true});
+        }
+        if(u.pathname==="/api/admin/duty") {
+          const month=u.searchParams.get("month")||"2026-12";
+          return json({month,sheetConnected:connected,monthAvailable:connected&&month==="2026-12",
+            days:connected&&month==="2026-12"?[{date:"2026-12-09",slots:[{label:"1교시",name:"QA 가상 임원",staffId:1}]}]:[]});
+        }
+        return original(input,init);
+      };
+    })()`});
+    const find=expression=>until(()=>cdp.eval(expression),expression);
+    try {
+      await cdp.send("Page.navigate",{url:base+"/contact"});
+      await find("document.querySelector('.callbox [role=alert]')?.innerText.includes('QA 당직 조회 오류')");
+      await cdp.eval("document.querySelector('.callbox button').click()");
+      await find("document.querySelector('.callbox a[href^=tel]')?.innerText==='1교시에게 전화'");
+      assert.equal(await cdp.eval("document.querySelector('.callbox a[href^=tel]').getAttribute('href')"),"tel:01000000000");
+      assert.equal(await cdp.eval("document.querySelectorAll('.callbox a[href^=tel]').length"),1);
+      assert.equal(await cdp.eval("document.querySelector('.callbox').innerText.includes('2교시 연락처 미등록')"),true);
+      assert.equal(await cdp.eval("/QA 가상 임원|QA 직급|01000000000|010-0000-0000/.test(document.querySelector('.callbox').innerText)"),false);
+      t.diagnostic("PASS synthetic student duty error recovery, phone formatting and no visible private fields");
+      assert.equal(await cdp.eval(`(async()=> (await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'demo',password:'demo'})})).status)()`),200);
+      await cdp.send("Emulation.setDeviceMetricsOverride",{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+      await cdp.send("Page.navigate",{url:base+"/admin/duty"});
+      await find("document.body.innerText.includes('당직표 시트가 연결되지 않았습니다.')");
+      const set=(selector,value)=>cdp.eval(`(() => {
+        const el=document.querySelector(${JSON.stringify(selector)});
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});
+        el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true}));
+      })()`);
+      await set("#app form input","qa-synthetic-sheet");
+      await find("Array.from(document.querySelectorAll('#app button')).some(b=>b.textContent==='연결'&&!b.disabled)");
+      await cdp.eval("Array.from(document.querySelectorAll('#app button')).find(b=>b.textContent==='연결').click()");
+      await find("document.body.innerText.includes('당직표 시트를 연결했습니다.') && document.body.innerText.includes('QA 가상 임원')");
+      assert.equal(await cdp.eval("window.__qaSheetSaved"),"qa-synthetic-sheet");
+      await set("input[type=month]","2027-01");
+      await find("location.search.includes('month=2027-01') && document.body.innerText.includes('해당 월의 당직표 탭이 없습니다.')");
+      t.diagnostic("PASS synthetic admin duty source save, refresh and month selection");
+    } finally { await cdp.send("Page.removeScriptToEvaluateOnNewDocument",{identifier}); }
   } catch (error) {
     if (stderr) t.diagnostic(stderr);
     throw error;
