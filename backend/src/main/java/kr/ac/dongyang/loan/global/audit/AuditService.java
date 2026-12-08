@@ -1,8 +1,11 @@
 package kr.ac.dongyang.loan.global.audit;
 
+import java.util.List;
+import kr.ac.dongyang.loan.global.error.ApiException;
 import kr.ac.dongyang.loan.global.security.AdminPrincipal;
 import kr.ac.dongyang.loan.staff.AdminAccount;
 import kr.ac.dongyang.loan.staff.AdminAccountRepository;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuditService {
 
   private static final int DETAIL_MAX = 600;
+  private static final int MAX_LIMIT = 500;
 
   private final AuditLogRepository logs;
   private final AdminAccountRepository accounts;
@@ -37,6 +41,15 @@ public class AuditService {
   @Transactional(propagation = Propagation.MANDATORY)
   public void recordSystem(AuditAction action, String detail) {
     save(AuditLog.SYSTEM, action, detail);
+  }
+
+  /** 최근 작업 이력 (최근 기록부터, 1~500건) */
+  @Transactional(readOnly = true)
+  public List<AuditLogResponse> recent(int limit) {
+    if (limit < 1 || limit > MAX_LIMIT) {
+      throw ApiException.badRequest("limit은 1~" + MAX_LIMIT + " 사이로 보내 주세요.");
+    }
+    return logs.findByOrderByIdDesc(Limit.of(limit)).stream().map(AuditLogResponse::from).toList();
   }
 
   /** 화면에 보여 줄 처리자 이름 */
