@@ -41,7 +41,7 @@ test("서버 확정 오류와 접수 불확실 오류를 구분한다", () => {
   }
 });
 
-import { validateApplicationResponse } from "../src/features/student/application/submitApplication.js";
+import { submitApplication, validateApplicationResponse } from "../src/features/student/application/submitApplication.js";
 
 test("같은 토큰의 재조회가 이미 승인 또는 취소된 상태라도 정상 결과로 처리한다", () => {
   for (const status of ["PENDING", "APPROVED", "CANCELED"]) {
@@ -50,4 +50,25 @@ test("같은 토큰의 재조회가 이미 승인 또는 취소된 상태라도 
   }
   assert.throws(() => validateApplicationResponse({ id: 1, status: "UNKNOWN" }), /결과/);
   assert.throws(() => validateApplicationResponse({ status: "PENDING" }), /결과/);
+});
+
+
+test("응답 유실 후 실제 FE API 호출은 같은 JSON과 토큰을 다시 보내고 승인 결과를 반환한다", async (t) => {
+  globalThis.window = { location: { origin: "https://campus.example" } };
+  globalThis.document = { cookie: "XSRF-TOKEN=test" };
+  t.after(() => { delete globalThis.window; delete globalThis.document; });
+  const first = prepareApplicationAttempt(form, item, home, null, () => "token-1").attempt;
+  const http = t.mock.method(globalThis, "fetch", async () => { throw new TypeError("network lost"); });
+  await assert.rejects(submitApplication(first.payload), (error) => isUncertainApplicationError(error));
+  const retry = prepareApplicationAttempt(form, undefined, { ...home, open: false, items: [] }, first).attempt;
+  http.mock.mockImplementation(async () => Response.json({ id: 1, status: "APPROVED" }, { status: 201 }));
+  const receipt = await submitApplication(retry.payload);
+  assert.equal(receipt.status, "APPROVED");
+  assert.equal(http.mock.calls.length, 2);
+  const [initial, repeated] = http.mock.calls.map(call => call.arguments);
+  assert.equal(initial[0].pathname, "/api/applications");
+  assert.equal(repeated[0].pathname, initial[0].pathname);
+  assert.equal(repeated[1].body, initial[1].body);
+  assert.equal(JSON.parse(repeated[1].body).requestToken, "token-1");
+  assert.equal(repeated[1].headers.get("X-XSRF-TOKEN"), "test");
 });
