@@ -99,23 +99,15 @@ function closeHttp(server) {
 }
 
 async function closeChrome(chrome) {
-  if (!chrome?.pid) return;
-  const running = chrome.exitCode === null && chrome.signalCode === null;
-  const exited = running ? once(chrome, "exit") : Promise.resolve();
-  const terminate = signal => {
-    try {
-      // The detached POSIX process group belongs only to this test browser.
-      if (process.platform !== "win32") process.kill(-chrome.pid, signal);
-      else if (chrome.exitCode === null && chrome.signalCode === null) chrome.kill(signal);
-    } catch (error) {
-      if (error.code !== "ESRCH") throw error;
-    }
-  };
-  terminate("SIGTERM");
-  await Promise.race([exited, delay(3000, undefined, { ref: false })]);
-  // Chrome may leave renderer or utility children writing its profile.
-  terminate("SIGKILL");
-  await Promise.race([exited, delay(3000, undefined, { ref: false })]);
+  if (!chrome?.pid || chrome.exitCode !== null || chrome.signalCode !== null) return;
+  const exited = once(chrome, "exit");
+  const ended = await Promise.race([exited.then(() => true), delay(2000, false)]);
+  if (ended) return;
+  chrome.kill();
+  if (!await Promise.race([exited.then(() => true), delay(3000, false)])) {
+    chrome.kill("SIGKILL");
+    await Promise.race([exited, delay(3000)]);
+  }
 }
 
 test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 재시도·오류 복구 확인", { timeout: 120000 }, async (t) => {
@@ -131,7 +123,12 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
   // All cleanup stages run even if an earlier one fails.
   t.after(async () => {
     try {
-      try { cdp?.close(); } finally { await closeChrome(chrome); }
+      try {
+        if (cdp) {
+          await Promise.race([cdp.send("Browser.close").catch(() => {}), delay(1000)]);
+          cdp.close();
+        }
+      } finally { await closeChrome(chrome); }
     } finally {
       try {
         if (app) await closeHttp(app.httpServer);
@@ -203,9 +200,12 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
   // Only a disposable profile and synthetic localhost services are used.
   chrome = spawn(executable, ["--headless", "--no-sandbox", "--disable-dev-shm-usage",
     "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
-    "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"], { stdio: "ignore", detached: process.platform !== "win32" });
+    "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  let chromeStderr = "";
+  chrome.stderr.on("data", chunk => { chromeStderr = (chromeStderr + chunk).slice(-4000); });
+  chrome.on("error", error => { chromeStderr = (chromeStderr + "\n" + error.message).slice(-4000); });
   try {
-    const port = await until(async () => (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0], "Chrome debug port");
+    const port = await until(async () => (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0], "Chrome debug port", 30000);
     const tab = await until(async () => (await (await fetch("http://127.0.0.1:" + port + "/json/list")).json()).find(x => x.type === "page"), "Chrome tab");
     cdp = await openCDP(tab.webSocketDebuggerUrl);
     await cdp.send("Page.enable");
@@ -311,6 +311,7 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
     assert.equal(await cdp.eval("document.documentElement.scrollWidth <= innerWidth"), true);
   } catch (error) {
     t.diagnostic("QA failed: " + error.message);
+    if (chromeStderr) t.diagnostic("Chrome stderr: " + chromeStderr);
     throw error;
   }
 });
