@@ -116,7 +116,8 @@ class RepositoryQueryTests {
                 true,
                 null,
                 ""));
-    smsLogRepository.save(new SmsLog(loan, SmsType.APPROVED, "01012345678", "승인"));
+    smsLogRepository.save(
+        new SmsLog(loan, SmsType.APPROVED, "01012345678", "승인", LocalDateTime.now()));
 
     assertThat(rentalRequestRepository.findByRequestToken("token-1")).contains(request);
     assertThat(smsLogRepository.existsByLoanIdAndType(loan.getId(), SmsType.APPROVED)).isTrue();

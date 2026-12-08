@@ -44,3 +44,7 @@ app:
     id: ${SHEETS_ID:}
   holidays: # 공공데이터포털 특일 정보 API 서비스 키. 비어 있으면 공휴일을 갱신하지 않습니다.
     service-key: ${HOLIDAY_API_KEY:}
+  sms: # SOLAPI. 셋 중 하나라도 비어 있으면 문자를 보내지 않고 발송 대기로 둡니다.
+    api-key: ${SOLAPI_API_KEY:}
+    api-secret: ${SOLAPI_API_SECRET:}
+    sender: ${SOLAPI_SENDER:}
