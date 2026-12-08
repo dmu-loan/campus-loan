@@ -33,4 +33,12 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
   List<RentalRequest> search(RequestStatus status, String q);
 
   long countByStatus(RequestStatus status);
+
+  /** 학번별 가장 최근 신청서의 이름 [학번, 이름] */
+  @Query(
+      "select r.borrower.studentNo, r.name from RentalRequest r where r.id in"
+          + " (select max(r2.id) from RentalRequest r2 group by r2.borrower.studentNo)")
+  List<Object[]> findLatestNames();
+
+  boolean existsByItemIdAndStatus(Long itemId, RequestStatus status);
 }

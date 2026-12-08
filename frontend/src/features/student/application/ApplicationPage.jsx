@@ -1,12 +1,12 @@
 import { applicationUnavailable } from "./itemAvailability";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   Link,
   useLocation,
   useNavigate,
   useOutletContext,
 } from "react-router-dom";
-import { readProfile } from "./readProfile";
+import { readProfile, saveProfile, removeProfile } from "./readProfile";
 import { GuidelinesStep } from "./GuidelinesStep";
 import { ApplicantFormStep } from "./ApplicantFormStep";
 import { ReviewStep } from "./ReviewStep";
@@ -24,6 +24,14 @@ export function ApplicationPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [step, setStep] = useState(1);
+  const stepTarget = useRef(null);
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current !== step) {
+      stepTarget.current?.focus({ preventScroll: true });
+      previousStep.current = step;
+    }
+  }, [step]);
   const [form, setForm] = useState(() => ({
     ...profile,
     item: state?.itemId ?? "",
@@ -91,13 +99,8 @@ export function ApplicationPage() {
       setBusy(false);
     }
     try {
-      if (remember) {
-        const { faculty, department, name, phone, studentNo } = form;
-        localStorage.setItem(
-          "loan.profile",
-          JSON.stringify({ faculty, department, name, phone, studentNo }),
-        );
-      } else localStorage.removeItem("loan.profile");
+      if (remember) saveProfile(form);
+      else removeProfile();
     } catch {
       notify("이 기기에 신청 정보를 저장할 수 없습니다.");
     }
@@ -105,9 +108,19 @@ export function ApplicationPage() {
     setForm({});
     move(4);
   }
+  function changeRemember(checked) {
+    if (!checked) {
+      try {
+        removeProfile();
+      } catch {
+        notify("저장 정보를 삭제하지 못했습니다.");
+      }
+    }
+    setRemember(checked);
+  }
   function clearProfile() {
     try {
-      localStorage.removeItem("loan.profile");
+      removeProfile();
     } catch {
       notify("저장 정보를 삭제하지 못했습니다.");
       return;
@@ -129,7 +142,7 @@ export function ApplicationPage() {
   if (step === 4)
     return (
       <section className="panel receipt">
-        <h1>대여 신청이 접수됐어요</h1>
+        <h1 ref={stepTarget} tabIndex={-1}>대여 신청이 접수됐어요</h1>
         <p>운영 시간에 3호관 1층 112호 총학생회실을 방문해 주세요. 담당자가 신청 내역을 확인한 뒤 물품을 드립니다.</p>
         <p>신청 안내에서 확인한 보증금과 실물 신분증을 준비해 주세요.</p>
         {pickupNote && <p>{pickupNote}</p>}
@@ -157,6 +170,9 @@ export function ApplicationPage() {
       </div>
       <div
         className="progress-dots"
+        role="group"
+        ref={stepTarget}
+        tabIndex={-1}
         aria-label={"총 3단계 중 " + step + "단계"}
       >
         {[1, 2, 3].map((n) => (
@@ -190,7 +206,7 @@ export function ApplicationPage() {
             form={form}
             change={change}
             remember={remember}
-            setRemember={setRemember}
+            setRemember={changeRemember}
             onClear={clearProfile}
             advance={advance}
             arrow={arrow}
