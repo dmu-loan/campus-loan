@@ -12,8 +12,10 @@ export default defineConfig(({ mode }) => ({
     },
   ],
   server: {
-    proxy: {
-      "/api": "http://localhost:8080",
-    },
+    // Demo must not have a backend proxy, even if a request skips the mock middleware.
+    proxy: mode === "demo" ? {} : { "/api": "http://localhost:8080" },
+  },
+  preview: {
+    proxy: mode === "demo" ? {} : { "/api": "http://localhost:8080" },
   },
 }));

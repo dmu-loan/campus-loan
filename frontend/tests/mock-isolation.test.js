@@ -32,7 +32,7 @@ async function start(t, demo) {
 
 test("기본 모드는 mock 파일 요청을 차단하고 실제 API 요청을 후속 서버로 전달한다", async (t) => {
   const base = await start(t, false);
-  for (const path of ["/__mocks/admin.json", "/src/mocks/admin.json", "/@fs/project/frontend/src/mocks/admin.json", "/src/%6docks/student.json"]) {
+  for (const path of ["/__mocks/admin.json", "/src/mocks/admin.json", "/@fs/project/frontend/src/mocks/admin.json", "/src/%6docks/student.json", "/SRC/MOCKS/admin.json", "/__MOCKS/admin.json"]) {
     assert.equal((await fetch(base + path)).status, 404);
   }
   assert.equal((await fetch(base + "/api/home")).status, 418);

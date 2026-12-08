@@ -6,7 +6,7 @@ import { createLoanDemo } from "./loanDemo.js";
 function fixturePath(url) {
   try {
     const path = decodeURIComponent(url.split("?")[0]).replaceAll("\\", "/");
-    return /(?:^|\/)__mocks(?:\/|$)|(?:^|\/)src\/mocks(?:\/|$)/.test(path);
+    return /(?:^|\/)__mocks(?:\/|$)|(?:^|\/)src\/mocks(?:\/|$)/i.test(path);
   } catch {
     return true;
   }
