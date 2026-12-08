@@ -1,6 +1,6 @@
 # 운영 배포
 
-AWS EC2(서울 리전) 서버 한 대에 Docker Compose로 배포합니다. 다른 클라우드의 Ubuntu VM에서도 절차는 같고, 방화벽(포트 열기) 방법만 다릅니다.
+AWS EC2 서버 한 대에 Docker Compose로 배포합니다. AWS 무료 플랜 계정은 리전이 하나로 정해지므로(이 프로젝트는 시드니 ap-southeast-2) 그 리전에서 만듭니다. 리전과 관계없이 서버 시간대는 아래에서 `Asia/Seoul`로 맞추고, 컨테이너도 `TZ=Asia/Seoul`로 실행되어 대여·문자 시각은 한국 시간 기준입니다. 다른 클라우드의 Ubuntu VM에서도 절차는 같고, 방화벽(포트 열기) 방법만 다릅니다.
 
 ```text
 사용자 ─HTTPS─▶ web(Nginx) ─┬─ /       → React 빌드 파일
