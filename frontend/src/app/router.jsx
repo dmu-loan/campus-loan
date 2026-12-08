@@ -1,6 +1,5 @@
 import { loadStudentHome } from "../features/student/catalog/loadStudentHome";
 import { pages } from "../features/admin/navigation";
-import { apiClient } from "../lib/apiClient";
 import {
   createBrowserRouter,
   useRouteError,
@@ -21,11 +20,6 @@ function Root() {
       <ScrollRestoration />
     </>
   );
-}
-function loadExample(file) {
-  return async ({ request }) => {
-    return apiClient(file, { signal: request.signal });
-  };
 }
 function LoadError() {
   return (
@@ -51,7 +45,6 @@ function NotFound() {
     </main>
   );
 }
-const adminPages = {};
 export const router = createBrowserRouter([
   {
     Component: Root,
@@ -187,16 +180,6 @@ export const router = createBrowserRouter([
               const screen = await import("../features/admin/duty/DutyPage");
               return { Component: screen.DutyPage, loader: screen.loadMonth };
             },
-          },
-          {
-            id: "admin-examples",
-            loader: loadExample("/__mocks/admin.json"),
-            ErrorBoundary: LoadError,
-            children: Object.entries(adminPages).map(([key, lazy]) => ({
-              ...(key === "overview" ? { index: true } : { path: key }),
-              lazy,
-              handle: { title: pages[key] },
-            })),
           },
         ],
       },
