@@ -320,6 +320,44 @@ try {
   assert.equal(activeItem.rented,1);
   await closeDialog();
   pass("real active loan prevents item hiding, conflict message and inventory preserved");
+  // A stale client may still show a unit as available after another admin approves a loan.
+  const rentedUnit = activeItem.units.find(u=>u.status==="RENTED");
+  assert.ok(rentedUnit?.id);
+  for (const [action,message] of [
+    ["사용 중지","대여 중인 고유번호는 상태를 바꿀 수 없습니다. 반납 처리 후 바꿔 주세요."],
+    ["삭제","대여 중인 고유번호는 지울 수 없습니다."],
+  ]) {
+    const {identifier} = await cdp.send("Page.addScriptToEvaluateOnNewDocument", {source:`(() => {
+      const original = window.fetch.bind(window);
+      window.__qaStockReads=0; window.__qaUnitConflict=0;
+      window.fetch=async (input,init)=>{
+        const url=new URL(input instanceof Request?input.url:input,location.href);
+        const response=await original(input,init);
+        if(url.pathname==="/api/admin/units/"+${JSON.stringify(rentedUnit.id)} && response.status===409) window.__qaUnitConflict++;
+        if(url.pathname==="/api/admin/items" && response.ok && ++window.__qaStockReads===1) {
+          const data=await response.json();
+          const row=data.find(x=>x.id===${JSON.stringify(item.id)});
+          const unit=row.units.find(x=>x.id===${JSON.stringify(rentedUnit.id)});
+          unit.status="AVAILABLE"; unit.hasHistory=false;
+          return new Response(JSON.stringify(data),{status:200,headers:{"Content-Type":"application/json"}});
+        }
+        return response;
+      };
+    })()`});
+    try {
+      await go("/admin/stock",".catalog-list");
+      await click("물품·고유번호 관리");
+      await find("Boolean(document.querySelector('dialog[open]'))");
+      await evaluate("window.confirm = () => true");
+      const scope="dialog form:has(input[name=id][value='"+rentedUnit.id+"']):has(button[value=status])";
+      await click(action,scope);
+      await waitText(message,"dialog[open]");
+      await find("window.__qaStockReads>=2 && window.__qaUnitConflict===1","409 and inventory revalidation");
+      await find(`Array.from(document.querySelectorAll(${JSON.stringify(scope+" button")})).every(b=>b.disabled)`,"rented unit controls disabled after revalidation");
+      await closeDialog();
+    } finally { await cdp.send("Page.removeScriptToEvaluateOnNewDocument",{identifier}); }
+  }
+  pass("real unit status/delete 409 from stale client and UI revalidation");
   await go("/admin/loans",".status-filter");
   await click("상세 보기");
   await find("Boolean(document.querySelector('dialog [name=depositReturned]'))");
@@ -421,6 +459,56 @@ try {
       await cdp.send("Page.removeScriptToEvaluateOnNewDocument",{identifier});
     }
   }
+  await go("/admin/staff",".sectiontitle");
+  await waitText(staffName,"#app");
+  await click("계정 관리");
+  await set("dialog [name=username]","qaoffice");
+  await set("dialog [name=role]","ADMIN");
+  await set("dialog [name=password]","qa-only-staff-password");
+  await click("저장","dialog[open]");
+  await find("!document.querySelector('dialog[open]')");
+  await waitText("qaoffice","#app");
+  await click("로그아웃","header");
+  await find("location.pathname === '/admin/login' && Boolean(document.querySelector('[name=username]'))","staff login screen");
+  await set("[name=username]","qaoffice");
+  await set("[name=password]","qa-only-staff-password");
+  await click("로그인");
+  await find("location.pathname === '/admin' && Boolean(document.querySelector('.week-report'))","ADMIN login");
+  assert.equal((await api("/api/auth/me")).body.role,"ADMIN");
+  await go("/admin/staff",".sectiontitle");
+  await waitText(staffName,"#app");
+  assert.equal(await evaluate("Array.from(document.querySelectorAll('#app button')).some(b=>['임원 등록','연락처 수정','계정 관리','비활성화'].includes(b.textContent.trim()))"),false);
+  assert.equal((await api("/api/admin/staff/"+staff.id,"PATCH",{name:"QA forbidden"})).status,403);
+  // Retain the ADMIN session without logging it out, and log in as MASTER in
+  // a fresh cookie jar so password rotation can be tested against the old session.
+  const adminCookies=(await cdp.send("Network.getCookies",{urls:[base+"/"]})).cookies;
+  assert.ok(adminCookies.some(c=>c.name==="JSESSIONID"));
+  await cdp.send("Network.clearBrowserCookies");
+  await go("/admin/login","[name=username]");
+  await set("[name=username]",process.env.ADMIN_USERNAME);
+  await set("[name=password]",process.env.ADMIN_PASSWORD);
+  await click("로그인");
+  await find("location.pathname === '/admin' && Boolean(document.querySelector('.week-report'))","MASTER login for password rotation");
+  const oldSession = ()=>fetch(base+"/api/auth/me",{headers:{Cookie:adminCookies.map(c=>c.name+"="+c.value).join("; ")}});
+  assert.equal((await oldSession()).status,200);
+  await go("/admin/staff",".sectiontitle");
+  await waitText("qaoffice","#app");
+  await click("계정 관리");
+  await set("dialog [name=password]","qa-only-rotated-password");
+  await click("저장","dialog[open]");
+  await find("!document.querySelector('dialog[open]')");
+  await until(async()=> (await oldSession()).status===401,"old ADMIN session invalidated");
+  await click("비활성화","#app");
+  await waitText("연결된 계정도 해제됩니다.","dialog[open]");
+  await click("비활성화","dialog[open]");
+  await find("!document.querySelector('dialog[open]')");
+  await until(async()=> !(await api("/api/admin/staff")).body.some(x=>x.id===staff.id),"staff inactive");
+  await evaluate("document.querySelector('.sectiontitle input[type=checkbox]').click()");
+  await waitText(staffName+" (비활성)","#app");
+  const inactive=(await api("/api/admin/staff?includeInactive=true")).body.find(x=>x.id===staff.id);
+  assert.equal(inactive.active,false);
+  assert.equal(inactive.username,null);
+  pass("real staff account issue, ADMIN read-only and 403, password session expiry and deactivation");
   await go("/admin",".week-report");
   await click("로그아웃","header");
   await find("location.pathname === '/admin/login' && Boolean(document.querySelector('[name=username]'))","logout");
