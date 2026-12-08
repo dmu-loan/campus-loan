@@ -3,6 +3,7 @@ package kr.ac.dongyang.loan.item;
 import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -27,6 +28,15 @@ public interface UnitRepository extends JpaRepository<Unit, Long> {
   List<StatusCount> countByItemAndStatus();
 
   long countByItemIdAndStatus(Long itemId, UnitStatus status);
+
+  boolean existsByItemIdAndStatus(Long itemId, UnitStatus status);
+
+  /** 한 번이라도 대여에 배정된 적 있는 고유번호 ID (삭제할 수 없는 번호) */
+  @Query("select distinct u.id from Loan l join l.units u")
+  Set<Long> findIdsWithHistory();
+
+  @Query("select count(l) > 0 from Loan l join l.units u where u.id = :unitId")
+  boolean hasHistory(Long unitId);
 
   interface StatusCount {
     Long getItemId();

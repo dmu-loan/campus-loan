@@ -16,6 +16,8 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /** 컨트롤러에서 난 예외를 { "message": "..." } 형식으로 바꿉니다. */
@@ -47,6 +49,17 @@ public class GlobalExceptionHandler {
   })
   ResponseEntity<ErrorResponse> handleUnreadable(Exception e) {
     return respond(HttpStatus.BAD_REQUEST, "요청 형식이 올바르지 않습니다.");
+  }
+
+  /** 업로드 파일이 설정(spring.servlet.multipart)보다 큼 */
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  ResponseEntity<ErrorResponse> handleTooLarge(MaxUploadSizeExceededException e) {
+    return respond(HttpStatus.BAD_REQUEST, "파일은 5MB 이하만 올릴 수 있습니다.");
+  }
+
+  @ExceptionHandler(MultipartException.class)
+  ResponseEntity<ErrorResponse> handleMultipart(MultipartException e) {
+    return respond(HttpStatus.BAD_REQUEST, "파일 업로드 형식이 올바르지 않습니다.");
   }
 
   @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
