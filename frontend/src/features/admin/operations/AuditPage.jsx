@@ -1,18 +1,14 @@
 import { useLoaderData, useRevalidator, useRouteError } from "react-router-dom";
 import { Record } from "../components/Record";
+import { LoadErrorPanel } from "../components/LoadErrorPanel";
 import { formatDate as fmt } from "../../../utils/formatDate";
 
 export function AuditError() {
   const error = useRouteError();
   const { revalidate, state } = useRevalidator();
   return (
-    <section className="panel">
-      <h2>작업 이력을 불러오지 못했어요</h2>
-      <p role="alert">{error.message}</p>
-      <button disabled={state === "loading"} onClick={() => revalidate()}>
-        다시 조회
-      </button>
-    </section>
+    <LoadErrorPanel className="panel" title="작업 이력을 불러오지 못했어요"
+      message={error?.message || "작업 이력을 불러오지 못했어요"} busy={state === "loading"} onRetry={revalidate} />
   );
 }
 

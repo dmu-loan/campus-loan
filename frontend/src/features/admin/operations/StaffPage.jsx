@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useLoaderData, useOutletContext, useRevalidator, useRouteError, useSearchParams } from "react-router-dom";
 import { Record } from "../components/Record";
+import { LoadErrorPanel } from "../components/LoadErrorPanel";
 import { StaffEditor } from "./StaffEditor";
 export { loadStaff } from "./staffApi";
 
 export function StaffError() {
   const error = useRouteError();
-  const { revalidate } = useRevalidator();
-  return <section><p role="alert">{error.message}</p><button onClick={revalidate}>다시 조회</button></section>;
+  const { revalidate, state } = useRevalidator();
+  return <LoadErrorPanel message={error?.message || "임원 정보를 불러오지 못했어요."} busy={state === "loading"} onRetry={revalidate} />;
 }
 
 export function StaffPage() {

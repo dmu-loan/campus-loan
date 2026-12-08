@@ -3,6 +3,7 @@ import { useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-
 import { Dialog } from "../../../components/Dialog";
 import { itemImagePath } from "../../../utils/itemImagePath";
 import { Record } from "../components/Record";
+import { LoadErrorPanel } from "../components/LoadErrorPanel";
 import { ItemFields } from "./ItemFields";
 import { imageTypes } from "./inventory";
 export { loadInventory, inventoryAction } from "./inventory";
@@ -11,8 +12,8 @@ const states = { AVAILABLE: "대여 가능", RENTED: "대여 중", DISABLED: "�
 
 export function LoadError() {
   const error = useRouteError();
-  const { revalidate } = useRevalidator();
-  return <section className="panel"><p role="alert">{error.message || "물품을 불러오지 못했습니다."}</p><button onClick={revalidate}>다시 조회</button></section>;
+  const { revalidate, state } = useRevalidator();
+  return <LoadErrorPanel className="panel" message={error?.message || "물품을 불러오지 못했습니다."} busy={state === "loading"} onRetry={revalidate} />;
 }
 
 function ItemEditor({ item, onClose }) {

@@ -5,6 +5,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { Record } from "../components/Record";
+import { LoadErrorPanel } from "../components/LoadErrorPanel";
 import { SearchBox } from "../components/SearchBox";
 import { formatDate } from "../../../utils/formatDate";
 import { CancelRequest } from "./CancelRequest";
@@ -40,12 +41,7 @@ export function RequestsPage() {
       {notice && <p role="status">{notice}</p>}
       <SearchBox query={query} setQuery={setQuery} />
       {!rows && (
-        <section>
-          <p role="alert">{message || "지난 신청을 조회할 수 없어요."}</p>
-          <button disabled={state === "loading"} onClick={() => revalidate()}>
-            다시 조회
-          </button>
-        </section>
+        <LoadErrorPanel message={message || "지난 신청을 조회할 수 없어요."} busy={state === "loading"} onRetry={revalidate} />
       )}
       {rows && !visible.length && (
         <p>
