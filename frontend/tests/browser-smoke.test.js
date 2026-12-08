@@ -40,8 +40,12 @@ async function browserPath() {
 async function openCDP(url) {
   const socket = new WebSocket(url);
   await new Promise((resolve, reject) => {
-    socket.addEventListener("open", resolve, { once: true });
-    socket.addEventListener("error", reject, { once: true });
+    const timer = setTimeout(() => {
+      socket.close();
+      reject(new Error("CDP connection timed out"));
+    }, 10000);
+    socket.addEventListener("open", () => { clearTimeout(timer); resolve(); }, { once: true });
+    socket.addEventListener("error", () => { clearTimeout(timer); reject(new Error("CDP connection failed")); }, { once: true });
   });
   let id = 0;
   const pending = new Map();
@@ -83,9 +87,26 @@ async function openCDP(url) {
 
 function closeHttp(server) {
   return new Promise((resolve, reject) => {
-    server.close(error => error ? reject(error) : resolve());
+    if (!server.listening) return resolve();
+    const timer = setTimeout(() => reject(new Error("HTTP server cleanup timed out")), 5000);
+    server.close(error => {
+      clearTimeout(timer);
+      if (error) reject(error);
+      else resolve();
+    });
     server.closeAllConnections();
   });
+}
+
+async function closeChrome(chrome) {
+  if (chrome.exitCode !== null || chrome.signalCode !== null) return;
+  const exited = once(chrome, "exit");
+  chrome.kill();
+  const ended = await Promise.race([exited.then(() => true), delay(3000, false, { ref: false })]);
+  if (!ended) {
+    chrome.kill("SIGKILL");
+    await Promise.race([exited, delay(3000, undefined, { ref: false })]);
+  }
 }
 
 test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 재시도·오류 복구 확인", { timeout: 120000 }, async (t) => {
@@ -162,6 +183,8 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
     "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
     "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"], { stdio: "ignore" });
   let cdp;
+  t.after(async () => { await closeChrome(chrome); });
+  t.after(async () => { await closeHttp(app.httpServer); });
   try {
     const port = await until(async () => (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0], "Chrome debug port");
     const tab = await until(async () => (await (await fetch("http://127.0.0.1:" + port + "/json/list")).json()).find(x => x.type === "page"), "Chrome tab");
@@ -187,6 +210,7 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
     await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     await find("!document.querySelector('dialog[open]')");
     await width(390);
+    t.diagnostic("QA phase: application validation");
     await go("/apply");
     await find("Boolean(document.querySelector('.rule-cards'))");
     await cdp.eval("document.querySelector('.advance').click()");
@@ -217,6 +241,7 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
       await cdp.eval("document.dispatchEvent(new Event('visibilitychange'))");
       await until(() => homeRequests > before, "home revalidation");
     };
+    t.diagnostic("QA phase: item removed during review");
     availableItems = items.slice(1);
     await refreshHome();
     await find("document.body.innerText.includes('신청 물품을 다시 확인해 주세요.')");
@@ -233,6 +258,7 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
     await cdp.eval("document.querySelector('#consent-form .advance').click()");
     await find("document.body.innerText.includes('접수 결과를 확인할 수 없어요')");
     assert.equal(applicationPayloads.length, 1);
+    t.diagnostic("QA phase: retry after item removal");
     availableItems = [];
     await refreshHome();
     await find("document.querySelector('#consent-form .advance')?.textContent.includes('같은 신청서로 다시 시도')");
@@ -243,6 +269,7 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
     assert.ok(applicationPayloads[0].requestToken);
     availableItems = items;
     await width(1440);
+    t.diagnostic("QA phase: admin stock and dashboard");
     await go("/admin/stock");
     await find("document.body.innerText.includes('QA 정상 사진')");
     const openItem = index => cdp.eval("Array.from(document.querySelectorAll('button')).filter(b => b.textContent === '물품·고유번호 관리')[" + index + "].click()");
@@ -265,9 +292,7 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
     assert.equal(await cdp.eval("document.documentElement.scrollWidth <= innerWidth"), true);
   } finally {
     cdp?.close();
-    const exited = chrome.exitCode !== null || chrome.signalCode !== null ? Promise.resolve() : once(chrome, "exit");
-    chrome.kill();
-    await exited;
-    await closeHttp(app.httpServer);
+    try { await closeChrome(chrome); }
+    finally { await closeHttp(app.httpServer); }
   }
 });
