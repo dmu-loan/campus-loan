@@ -1,0 +1,11 @@
+# 테스트 전용 설정. 로컬 .env에 실제 키가 있어도 테스트에서는 외부 API를 부르지 않도록 비워 둡니다.
+# (classpath:/config/ 설정이 기본 application.yml보다 우선합니다.)
+app:
+  sheets:
+    id: ""
+  holidays:
+    service-key: ""
+  sms:
+    api-key: ""
+    api-secret: ""
+    sender: ""

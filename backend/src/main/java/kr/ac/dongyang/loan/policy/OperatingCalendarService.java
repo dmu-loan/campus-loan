@@ -3,7 +3,7 @@ package kr.ac.dongyang.loan.policy;
 import java.time.LocalDate;
 import java.util.List;
 import kr.ac.dongyang.loan.global.setting.AppSetting;
-import kr.ac.dongyang.loan.global.setting.AppSettingRepository;
+import kr.ac.dongyang.loan.global.setting.AppSettingService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,13 +17,13 @@ public class OperatingCalendarService {
   private final OperatingPolicyRepository policies;
   private final ClosureRepository closures;
   private final HolidayRepository holidays;
-  private final AppSettingRepository settings;
+  private final AppSettingService settings;
 
   public OperatingCalendarService(
       OperatingPolicyRepository policies,
       ClosureRepository closures,
       HolidayRepository holidays,
-      AppSettingRepository settings) {
+      AppSettingService settings) {
     this.policies = policies;
     this.closures = closures;
     this.holidays = holidays;
@@ -53,9 +53,6 @@ public class OperatingCalendarService {
 
   /** 공휴일 자동 휴무 설정. 값이 없으면 끈 것으로 봅니다. */
   private boolean useHolidays() {
-    return settings
-        .findById(AppSetting.USE_HOLIDAYS)
-        .map(setting -> Boolean.parseBoolean(setting.getValue()))
-        .orElse(false);
+    return settings.getBoolean(AppSetting.USE_HOLIDAYS);
   }
 }

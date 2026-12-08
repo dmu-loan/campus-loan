@@ -52,6 +52,28 @@ public class Item {
     this.displayOrder = displayOrder;
   }
 
+  public void rename(String name) {
+    this.name = name;
+  }
+
+  /** 반납 방식을 바꿔도 이미 승인된 대여의 반납 기한은 그대로입니다. */
+  public void changeReturnPolicy(ReturnPolicy returnPolicy) {
+    this.returnPolicy = returnPolicy;
+  }
+
+  public void changePickupNote(String pickupNote) {
+    this.pickupNote = pickupNote;
+  }
+
+  public void changeDisplayOrder(int displayOrder) {
+    this.displayOrder = displayOrder;
+  }
+
+  /** 목록에서 숨깁니다. 행은 남겨 대여 이력과 통계를 보존합니다. */
+  public void retire(LocalDateTime at) {
+    this.retiredAt = at;
+  }
+
   public Long getId() {
     return id;
   }

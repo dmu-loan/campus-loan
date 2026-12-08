@@ -33,6 +33,10 @@ public class AppSetting {
     this.value = value;
   }
 
+  public void changeValue(String value) {
+    this.value = value;
+  }
+
   public String getKey() {
     return key;
   }
