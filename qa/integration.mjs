@@ -217,8 +217,13 @@ try {
   await find("document.querySelector('dialog img[referrerpolicy]')?.naturalWidth > 0","real photo upload");
   await closeDialog();
   pass("real inventory creation, units and image upload");
+  // The student must not inherit the administrator's authenticated session.
+  await click("로그아웃","header");
+  await find("location.pathname === '/admin/login' && Boolean(document.querySelector('[name=username]'))","logout before student flow");
+  await cdp.send("Network.clearBrowserCookies");
   await cdp.send("Emulation.setDeviceMetricsOverride", {width:390,height:900,deviceScaleFactor:1,mobile:false});
   await go("/",".items");
+  assert.equal((await api("/api/auth/me")).status,401,"student session must be unauthenticated");
   await waitText(itemTitle);
   await find("document.querySelector('.catalog-photo')?.naturalWidth > 0","student image");
   await go("/apply",".rule-cards");
@@ -240,10 +245,18 @@ try {
   await check("[name=consent]");
   await click("신청하기","#consent-form");
   await waitText("대여 신청이 접수됐어요");
+  assert.equal((await api("/api/auth/me")).status,401,"student application must not authenticate the student");
+  assert.equal(await evaluate(`JSON.stringify(localStorage).includes(${JSON.stringify(studentNo)})`),false);
+  // Establish a fresh authenticated session before reading protected application data.
+  await cdp.send("Emulation.setDeviceMetricsOverride", {width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await go("/admin/login","[name=username]");
+  await set("[name=username]",process.env.ADMIN_USERNAME);
+  await set("[name=password]",process.env.ADMIN_PASSWORD);
+  await click("로그인");
+  await find("location.pathname === '/admin' && Boolean(document.querySelector('.week-report'))","fresh admin login");
   const pending = (await api("/api/admin/applications?status=PENDING")).body;
   assert.equal(pending.filter(x=>x.studentNo===studentNo).length,1);
-  assert.equal(await evaluate(`JSON.stringify(localStorage).includes(${JSON.stringify(studentNo)})`),false);
-  pass("real student application, CSRF and no local student number");
+  pass("real unauthenticated student application, CSRF and no local student number");
   await cdp.send("Emulation.setDeviceMetricsOverride", {width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await go("/admin/loans",".status-filter");
   await waitText(studentName,"#app");
