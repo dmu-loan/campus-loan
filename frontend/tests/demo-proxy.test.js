@@ -73,6 +73,9 @@ test("실제 Vite dev/preview HTTP 모드에서 일반 API 전달과 데모 격�
         const body = await home.json();
         if (demo) {
           assert.ok(Array.isArray(body.items));
+          const duty = await fetch(base + "/api/duty/today");
+          assert.equal(duty.status, 200);
+          assert.deepEqual(await duty.json(), { date: body.now.slice(0, 10), slots: [] });
           const unsupported = await fetch(base + "/api/unsupported");
           assert.equal(unsupported.status, 501);
           await unsupported.text();
@@ -82,7 +85,9 @@ test("실제 Vite dev/preview HTTP 모드에서 일반 API 전달과 데모 격�
           assert.equal(backendRequests, before);
         } else {
           assert.deepEqual(body, { sentinel: true });
-          assert.equal(backendRequests, before + 1);
+          const duty = await fetch(base + "/api/duty/today");
+          assert.deepEqual(await duty.json(), { sentinel: true });
+          assert.equal(backendRequests, before + 2);
         }
       } finally {
         if (kind === "dev") await app.close();

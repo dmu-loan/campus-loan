@@ -36,6 +36,7 @@ test("기본 모드는 mock 파일 요청을 차단하고 실제 API 요청을 �
     assert.equal((await fetch(base + path)).status, 404);
   }
   assert.equal((await fetch(base + "/api/home")).status, 418);
+  assert.equal((await fetch(base + "/api/duty/today")).status, 418);
   assert.equal((await fetch(base + "/api/admin/staff", { method: "POST", body: "{}" })).status, 418);
 });
 
@@ -44,7 +45,12 @@ test("데모 모드는 로그인·홈·대시보드를 유지하고 미지원 AP
   assert.equal((await fetch(base + "/__mocks/admin.json")).status, 404);
   const home = await fetch(base + "/api/home");
   assert.equal(home.status, 200);
-  assert.ok(Array.isArray((await home.json()).items));
+  const homeData = await home.json();
+  assert.ok(Array.isArray(homeData.items));
+  const duty = await fetch(base + "/api/duty/today");
+  assert.equal(duty.status, 200);
+  assert.equal(duty.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await duty.json(), { date: homeData.now.slice(0, 10), slots: [] });
   assert.equal((await fetch(base + "/api/admin/dashboard")).status, 401);
   const login = await fetch(base + "/api/auth/login", {
     method: "POST", headers: { "Content-Type": "application/json" },
