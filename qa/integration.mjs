@@ -378,6 +378,50 @@ try {
   await go("/admin/requests","#app select");
   await go("/admin",".week-report");
   pass("real stats, audit, duty unconnected, requests and dashboard");
+  // Inject one disposable browser-side HTTP 503 for each loader. Retry must
+  // contact the real Spring server; no fault is introduced into server code.
+  const recoveryCases = [
+    ["/admin", "/api/admin/dashboard", "최근 7일 대여 현황"],
+    ["/admin/loans", "/api/admin/loans", "반납"],
+    ["/admin/stock", "/api/admin/items", itemTitle],
+    ["/admin/people", "/api/admin/borrowers", studentName],
+    ["/admin/staff", "/api/admin/staff", staffName],
+    ["/admin/settings", "/api/admin/policy", "정기 운영"],
+    ["/admin/settings", "/api/admin/holidays", "공휴일 조회는 2000년부터 2100년까지 가능합니다."],
+    ["/admin/duty", "/api/admin/duty", "당직표 시트가 연결되지 않았습니다."],
+    ["/admin/requests", "/api/admin/applications", studentName],
+    ["/admin/audit", "/api/admin/audit", "최근 작업 이력"],
+    ["/admin/stats", "/api/admin/stats", "물품별 대여 횟수"],
+  ];
+  for (const [path, endpoint, recovered] of recoveryCases) {
+    const {identifier} = await cdp.send("Page.addScriptToEvaluateOnNewDocument", {source:`(() => {
+      const original = window.fetch.bind(window);
+      window.__qaRecoveryRequests = 0;
+      window.fetch = async (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : input, location.href);
+        if (url.origin === location.origin && url.pathname === ${JSON.stringify(endpoint)}) {
+          window.__qaRecoveryRequests++;
+          if (window.__qaRecoveryRequests === 1) return new Response(JSON.stringify({message:"QA 일시적 조회 오류"}), {status:503, headers:{"Content-Type":"application/json"}});
+          await new Promise(resolve => setTimeout(resolve,800));
+        }
+        return original(input, init);
+      };
+    })()`});
+    try {
+      await cdp.send("Page.navigate",{url:base+path});
+      const retry = "Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='다시 조회')";
+      await find(`location.pathname === ${JSON.stringify(path)} && Boolean(document.querySelector('[role=alert]')) && Boolean(${retry}) && window.__qaRecoveryRequests === 1`,"injected loader error "+path+" "+endpoint);
+      if (path === "/admin/stats") assert.equal(await evaluate("Boolean(document.querySelector('a[href=\"/admin/stats\"]'))"),true);
+      await evaluate(retry+".click()");
+      await find(`Boolean((${retry})?.disabled)`,"retry disabled "+path+" "+endpoint);
+      await waitText(recovered);
+      await find("!document.querySelector('[role=alert]') && window.__qaRecoveryRequests >= 2","recovered "+path+" "+endpoint);
+      pass("injected 503 then real Spring recovery "+path+" "+endpoint);
+    } finally {
+      await cdp.send("Page.removeScriptToEvaluateOnNewDocument",{identifier});
+    }
+  }
+  await go("/admin",".week-report");
   await click("로그아웃","header");
   await find("location.pathname === '/admin/login' && Boolean(document.querySelector('[name=username]'))","logout");
   assert.equal((await api("/api/auth/me")).status,401);
