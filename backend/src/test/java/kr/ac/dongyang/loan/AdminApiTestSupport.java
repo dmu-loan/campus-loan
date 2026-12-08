@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,28 +73,32 @@ public abstract class AdminApiTestSupport {
   }
 
   protected ResultActions postJson(String url, String json) throws Exception {
-    return mvc.perform(withCsrf(MockMvcRequestBuilders.post(url)).content(json));
+    return mvc.perform(json(MockMvcRequestBuilders.post(url), json));
   }
 
   protected ResultActions putJson(String url, String json) throws Exception {
-    return mvc.perform(withCsrf(MockMvcRequestBuilders.put(url)).content(json));
+    return mvc.perform(json(MockMvcRequestBuilders.put(url), json));
   }
 
   protected ResultActions patchJson(String url, String json) throws Exception {
-    return mvc.perform(withCsrf(MockMvcRequestBuilders.patch(url)).content(json));
+    return mvc.perform(json(MockMvcRequestBuilders.patch(url), json));
   }
 
   protected ResultActions delete(String url) throws Exception {
     return mvc.perform(withCsrf(MockMvcRequestBuilders.delete(url)));
   }
 
-  /** 세션·CSRF 헤더를 붙인 요청 (multipart 등 직접 만든 요청에 씀) */
-  protected MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder request) {
-    return request
+  /** 세션과 CSRF 헤더를 붙입니다 (multipart 등 직접 만든 요청에도 씀). */
+  protected <T extends AbstractMockHttpServletRequestBuilder<T>> T withCsrf(T request) {
+    request
         .session(session.session())
         .cookie(session.csrf())
-        .header("X-XSRF-TOKEN", session.csrf().getValue())
-        .contentType(MediaType.APPLICATION_JSON);
+        .header("X-XSRF-TOKEN", session.csrf().getValue());
+    return request;
+  }
+
+  private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String json) {
+    return withCsrf(request).contentType(MediaType.APPLICATION_JSON).content(json);
   }
 
   /** DB에 쓴 내용을 반영하고 영속성 컨텍스트를 비워, 다음 조회가 DB에서 다시 읽게 합니다. */

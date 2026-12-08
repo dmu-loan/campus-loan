@@ -6,7 +6,7 @@ import {
   useNavigate,
   useOutletContext,
 } from "react-router-dom";
-import { readProfile } from "./readProfile";
+import { readProfile, saveProfile, removeProfile } from "./readProfile";
 import { GuidelinesStep } from "./GuidelinesStep";
 import { ApplicantFormStep } from "./ApplicantFormStep";
 import { ReviewStep } from "./ReviewStep";
@@ -91,13 +91,8 @@ export function ApplicationPage() {
       setBusy(false);
     }
     try {
-      if (remember) {
-        const { faculty, department, name, phone, studentNo } = form;
-        localStorage.setItem(
-          "loan.profile",
-          JSON.stringify({ faculty, department, name, phone, studentNo }),
-        );
-      } else localStorage.removeItem("loan.profile");
+      if (remember) saveProfile(form);
+      else removeProfile();
     } catch {
       notify("이 기기에 신청 정보를 저장할 수 없습니다.");
     }
@@ -105,9 +100,19 @@ export function ApplicationPage() {
     setForm({});
     move(4);
   }
+  function changeRemember(checked) {
+    if (!checked) {
+      try {
+        removeProfile();
+      } catch {
+        notify("저장 정보를 삭제하지 못했습니다.");
+      }
+    }
+    setRemember(checked);
+  }
   function clearProfile() {
     try {
-      localStorage.removeItem("loan.profile");
+      removeProfile();
     } catch {
       notify("저장 정보를 삭제하지 못했습니다.");
       return;
@@ -190,7 +195,7 @@ export function ApplicationPage() {
             form={form}
             change={change}
             remember={remember}
-            setRemember={setRemember}
+            setRemember={changeRemember}
             onClear={clearProfile}
             advance={advance}
             arrow={arrow}

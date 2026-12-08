@@ -33,6 +33,15 @@ public class OperatingPolicy {
 
   protected OperatingPolicy() {}
 
+  /** 운영 시간 변경. 값 검사는 서비스에서 합니다 (DB 제약도 같은 조건을 확인). */
+  public void update(
+      String openDays, LocalTime opensAt, LocalTime closesAt, LocalTime applyCutoff) {
+    this.openDays = openDays;
+    this.opensAt = opensAt;
+    this.closesAt = closesAt;
+    this.applyCutoff = applyCutoff;
+  }
+
   public Integer getId() {
     return id;
   }

@@ -22,6 +22,9 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "admin_account")
 public class AdminAccount {
 
+  /** 해제한 계정의 아이디 앞에 붙입니다. 로그인 아이디 형식([a-z0-9])에 없는 문자라 겹치지 않습니다. */
+  private static final String RETIRED_PREFIX = "~retired-";
+
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
@@ -66,9 +69,30 @@ public class AdminAccount {
     this.sessionKey = UUID.randomUUID().toString();
   }
 
+  public void changeUsername(String username) {
+    this.username = username;
+  }
+
+  public void changeRole(Role role) {
+    this.role = role;
+  }
+
+  /**
+   * 임원 비활성화로 계정을 해제합니다. 행은 이력(restriction_history.actor_id)이 참조할 수 있어 지우지 않고, 아이디를 로그인 형식에 맞지 않는
+   * 값으로 바꿔 다른 임원이 그 아이디를 다시 쓸 수 있게 합니다. 비밀번호도 쓸 수 없는 값으로 바꿔 기존 로그인을 끊습니다.
+   */
+  public void revoke(String unusablePasswordHash) {
+    this.username = RETIRED_PREFIX + id;
+    changePassword(unusablePasswordHash);
+  }
+
+  public boolean isRevoked() {
+    return username.startsWith(RETIRED_PREFIX);
+  }
+
   /** 로그인할 수 있는 계정인지. 비활성화된 임원의 계정은 로그인할 수 없습니다. */
   public boolean canLogin() {
-    return staff == null || staff.isActive();
+    return !isRevoked() && (staff == null || staff.isActive());
   }
 
   public Long getId() {

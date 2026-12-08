@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { faqSections } from "./faq";
+import { GuideMenu } from "./GuideMenu";
 import { rules } from "../application/rules";
 import { dueLabel } from "../catalog/items";
 export function GuidePage() {
@@ -13,19 +14,9 @@ export function GuidePage() {
       <div className="guide-head">
         <h1>빌려드립니다 이용 안내</h1>
       </div>
-      <div className="tabbar">
-        {tabs.map((t, i) => (
-          <button
-            key={t}
-            className={i === tab ? "on" : ""}
-            onClick={() => setTab(i)}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-      <section className="panel guide-panel">
-        <h2>{tab === 3 ? "자주 묻는 질문 (FAQ)" : tabs[tab]}</h2>
+      <GuideMenu tabs={tabs} selected={tab} onSelect={setTab} />
+      <section className="panel guide-panel" id="guide-content" aria-labelledby="guide-content-heading">
+        <h2 id="guide-content-heading">{tab === 3 ? "자주 묻는 질문 (FAQ)" : tabs[tab]}</h2>
         {tab === 0 && (
           <ol className="guide-list">
             {[

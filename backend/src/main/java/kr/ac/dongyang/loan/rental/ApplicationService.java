@@ -77,7 +77,7 @@ public class ApplicationService {
     }
     Item item =
         items
-            .findById(body.itemId())
+            .findForShare(body.itemId()) // 숨김 처리와 동시에 진행되지 않게 공유 잠금
             .filter(found -> !found.isRetired())
             .orElseThrow(() -> ApiException.notFound("신청할 수 없는 물품입니다."));
 
