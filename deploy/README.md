@@ -33,10 +33,11 @@ AWS EC2 서버 한 대에 Docker Compose로 배포합니다. AWS 무료 플랜 �
 
 ## 2. 코드와 환경 변수
 
-배포 기준은 **`main` 브랜치**입니다. 리뷰와 CI를 통과해 develop에서 main으로 병합한 버전만 배포합니다.
+배포 기준은 **`develop` 브랜치**입니다. develop에는 PR과 CI(`ci-result`) 통과를 거친 코드만 들어옵니다.
+받기 전에 GitHub에서 develop 최신 커밋의 CI가 통과했는지 확인하고, 시연 직전에는 develop 병합을 멈춰 배포 커밋을 고정합니다.
 
 ```bash
-git clone -b main https://github.com/dmu-loan/campus-loan.git
+git clone -b develop https://github.com/dmu-loan/campus-loan.git
 cd campus-loan
 git log --oneline -1          # 배포하는 커밋을 기록해 두세요
 ```
@@ -49,7 +50,8 @@ chmod 600 .env
 nano .env
 ```
 
-- 필수: `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `ADMIN_PASSWORD`, `DOMAIN`, `CERT_EMAIL`
+- 필수: `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `ADMIN_PASSWORD`, `DOMAIN`
+- `CERT_EMAIL`은 선택입니다(비우면 이메일 없이 인증서를 등록).
 - 비밀번호는 새로 만든 강한 값을 씁니다. `.env.example`의 `change-me` 값을 그대로 쓰면 안 됩니다.
   ```bash
   grep -n 'change-me' .env && echo "기본 비밀번호를 바꾸세요" || echo OK
@@ -65,7 +67,7 @@ Nginx는 인증서가 있어야 시작하므로, 먼저 certbot이 80번 포트�
 ```bash
 set -a; . ./.env; set +a
 docker compose -f docker-compose.prod.yml run --rm -p 80:80 --entrypoint certbot certbot \
-  certonly --standalone -d "$DOMAIN" -m "$CERT_EMAIL" --agree-tos --no-eff-email
+  certonly --standalone -d "$DOMAIN" --agree-tos --non-interactive \n  $([ -n "$CERT_EMAIL" ] && echo "-m $CERT_EMAIL --no-eff-email" || echo --register-unsafely-without-email)
 ```
 
 이후 갱신은 certbot 서비스가 12시간마다 시도하고, Nginx는 6시간마다 새 인증서를 읽습니다.
@@ -100,7 +102,7 @@ curl -fsS https://<도메인>/api/home > /dev/null && echo OK
 ```bash
 bash deploy/backup.sh                       # 배포 전 백업
 git fetch origin
-git switch main && git pull --ff-only
+git switch develop && git pull --ff-only   # develop 최신 CI 통과 확인 후
 git log --oneline -1                        # 배포하는 커밋 기록
 docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml ps
