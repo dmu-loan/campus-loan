@@ -62,13 +62,13 @@
 - [x] #67·#89 및 BE #41~46 병합 확인
 - [x] BE #47 최종 병합 확인 (`fbf0ca7`)
 - [x] #47 병합 후 [develop BE CI 성공](https://github.com/dmu-loan/campus-loan/actions/runs/48032586923)
-- [ ] 실제 통합 검증
+- [x] 실제 통합 검증 (#101 검증 기준 커밋; 최종 develop 회귀는 별도)
 - [x] #96 Mock 격리와 #97 오류 UI 확대 리뷰·병합 확인
 - [x] #98 실제 Vite dev/preview 일반·데모 4조합 HTTP 검증 및 병합
-- [ ] 실제 Spring 및 브라우저 오류 복구 확인
+- [x] 브라우저 주입 503 후 실제 Spring 정상 응답 복구 확인 (서버 장애 자체는 미재현)
 - [x] README 경로·실행·데모 범위 및 당일 반납 물품 신청 마감 기준 갱신
 - [ ] 실제 QA 결과, 문제 재현 조건, 캡처(개인정보 제거) 및 GitHub Issue 기록
-- [ ] FE Notion 작업 보드·최종 시연·검증 문서 최신화
+- [ ] FE Notion 작업 보드·최종 시연·검증 문서의 병합 후 상태 최종 갱신
 
 ### BE 담당 통합 검증 공유 (2026-12-08)
 
@@ -88,3 +88,22 @@ BE 담당이 develop `68a1389`에서 격리 MySQL DB 및 문자 키 미설정으
 - #107 head `7c2f9a8` [CI 74/74](https://github.com/dmu-loan/campus-loan/actions/runs/48098820742): 실제 demo preview 두 화면 및 가상 응답 당직 전화 링크/개인정보 비노출·조회 오류 복구·관리자 시트 저장/재조회·월 선택 확인. 실제 Sheets 및 전화 앱 연동과 구분.
 - BE Gradle check에는 AdminStaffApiTests의 마지막 MASTER 권한 강등 방지·본인 비활성화 409, AdminLoanApiTests의 연체 3회 자동 제한, OperatingCalendarTests의 마감 정각·다음 운영일(주말/공휴일/중단) 및 StudentApiTests의 당일 품목 마감 구분이 포함된다. 이는 BE 테스트 결과이며 브라우저 종단 간 실행 결과와 구분한다. FE item-availability.test.js에도 서버 시각 마감 경계 검증이 포함된다.
 - 모바일 실기기/Safari/스크린리더, 실제 외부 연동과 #101·#107 병합 후 develop 회귀는 남아 있다. 배포 관련 #108/#109는 이채린 담당이며 FE 작업 대상에서 제외한다.
+
+### 최종 리뷰 기준 증적 (2026-12-09 01:05 KST)
+
+- #101 head `46140d1`, CI 병합 커밋 `cc89a16`: [일반 CI](https://github.com/dmu-loan/campus-loan/actions/runs/48100782639), [Integration QA 26그룹](https://github.com/dmu-loan/campus-loan/actions/runs/48100782666) 성공. FE75/75·실패/skip 0·lint/build, BE check/bootJar, 격리 DB SENT 0. 이전 25그룹에 MASTER 본인 비활성화 409·활성 상태 유지 검증 추가. 마지막 MASTER 강등 보호는 BE AdminStaffApiTests에서 확인. #56 종료.
+- 현재 종료: #53·#54·#55·#56·#85. #57·#78·#79·#81은 각각 실제 외부 연동/관련 PR 병합, 접근성 실기기, 최종 문서 및 develop 회귀 조건에 따라 관리한다.
+- 다음 순서: #101·#107 동료 승인 및 순차 병합 → develop Actions의 일반 CI와 Integration QA 성공 및 FE 테스트 수 확인 → 해당 SHA/실행 URL을 PR·Issue·Notion에 기록 → #78/#81 완료 조건 재판정. #108/#109 배포 작업은 이채린 담당.
+
+### 실기기 확인용 체크리스트 (#79, #57)
+
+아래 항목은 아직 실행하지 않은 수동 검증이다. 개인정보 없는 데모 또는 발송 차단된 격리 환경을 사용한다. 시연용 실제 서비스/공유 DB에는 시험 신청·권한 변경을 임의로 수행하지 않는다.
+
+| 대상 | 확인 방법 | 기대 결과 |
+| --- | --- | --- |
+| 모바일 Safari/Chrome | 학생 홈→상세→안내→신청→동의 화면, 세로/가로 및 키보드 열린 상태 | 가로 넘침·버튼 가림 없음, 입력값 유지 |
+| VoiceOver/TalkBack | 제목·버튼·선택 상태·필수 입력·오류 문구 읽기, 모달 열기/닫기 | 읽기 순서·레이블 일치, 포커스 복귀 |
+| 관리자 Chrome/Edge | Tab/Shift+Tab, 차트 수치 보기, 긴 제목, 오류 재조회 | 포커스 표시·표/차트 가독성·버튼 중복 클릭 방지 |
+| 실제 당직 (#57) | 동의한 테스트 연락처/시트로 월 변경·연결 후 재조회, 학생 전화 링크 | 해당 월 데이터/오류/빈 상태 구분, 실명·직급·번호 텍스트 비노출, 전화 앱 진입(실제 통화 불필요) |
+
+기록: 기기/OS/브라우저 버전 · 검증 SHA · 수행 일시 · 화면/동작 · PASS/FAIL/미검증 · 재현 절차 및 개인정보 제거 캡처.
