@@ -18,6 +18,7 @@ export function ApplicationPage() {
   const { state } = useLocation();
   const [profile] = useState(readProfile);
   const [pickupNote, setPickupNote] = useState("");
+  const [receiptStatus, setReceiptStatus] = useState("PENDING");
   const saved = Boolean(profile);
   const [attempt, setAttempt] = useState(null);
   const submitting = useRef(false);
@@ -75,7 +76,8 @@ export function ApplicationPage() {
     setBusy(true);
     setError("");
     try {
-      await submitApplication(currentAttempt.payload);
+      const receipt = await submitApplication(currentAttempt.payload);
+      setReceiptStatus(receipt.status);
     } catch (err) {
       const uncertain = isUncertainApplicationError(err);
       if (!uncertain) setAttempt(null);
@@ -134,10 +136,16 @@ export function ApplicationPage() {
   if (step === 4)
     return (
       <section className="panel receipt">
-        <h1>대여 신청이 접수됐어요</h1>
-        <p>운영 시간에 3호관 1층 112호 총학생회실을 방문해 주세요. 담당자가 신청 내역을 확인한 뒤 물품을 드립니다.</p>
-        <p>신청 안내에서 확인한 보증금과 실물 신분증을 준비해 주세요.</p>
-        {pickupNote && <p>{pickupNote}</p>}
+        <h1>{receiptStatus === "CANCELED" ? "이미 취소된 신청이에요" : receiptStatus === "APPROVED" ? "이미 승인된 신청이에요" : "대여 신청이 접수됐어요"}</h1>
+        {receiptStatus === "PENDING" ? (
+          <>
+            <p>운영 시간에 3호관 1층 112호 총학생회실을 방문해 주세요. 담당자가 신청 내역을 확인한 뒤 물품을 드립니다.</p>
+            <p>신청 안내에서 확인한 보증금과 실물 신분증을 준비해 주세요.</p>
+            {pickupNote && <p>{pickupNote}</p>}
+          </>
+        ) : (
+          <p>같은 신청서가 이미 처리됐어요. 자세한 내용은 총학생회실에 문의해 주세요.</p>
+        )}
         <Link to="/" className="btn primary wide">
           홈으로
         </Link>

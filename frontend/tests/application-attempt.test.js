@@ -40,3 +40,14 @@ test("서버 확정 오류와 접수 불확실 오류를 구분한다", () => {
     assert.equal(isUncertainApplicationError({ status }), true);
   }
 });
+
+import { validateApplicationResponse } from "../src/features/student/application/submitApplication.js";
+
+test("같은 토큰의 재조회가 이미 승인 또는 취소된 상태라도 정상 결과로 처리한다", () => {
+  for (const status of ["PENDING", "APPROVED", "CANCELED"]) {
+    const response = { id: 1, status };
+    assert.equal(validateApplicationResponse(response), response);
+  }
+  assert.throws(() => validateApplicationResponse({ id: 1, status: "UNKNOWN" }), /결과/);
+  assert.throws(() => validateApplicationResponse({ status: "PENDING" }), /결과/);
+});
