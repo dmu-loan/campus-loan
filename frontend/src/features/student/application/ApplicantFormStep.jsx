@@ -1,4 +1,5 @@
 import { applicationUnavailable } from "./itemAvailability";
+import { applyFieldValidity, clearFieldValidity } from "./fieldValidity";
 
 export function ApplicantFormStep({
   home,
@@ -10,11 +11,19 @@ export function ApplicantFormStep({
   advance,
   arrow,
 }) {
+  function clearAndChange(event) {
+    clearFieldValidity(event.currentTarget.form);
+    change(event);
+  }
+  function clearSaved(event) {
+    clearFieldValidity(event.currentTarget.form);
+    onClear();
+  }
   function select(name, label, options) {
     return (
       <label>
         {label}
-        <select name={name} required value={form[name] || ""} onChange={change}>
+        <select name={name} required value={form[name] || ""} onChange={clearAndChange}>
           <option value="">
             {label}
             {name === "item" ? "을" : "를"} 선택해 주세요.
@@ -36,7 +45,7 @@ export function ApplicantFormStep({
           name={name}
           required
           value={form[name] || ""}
-          onChange={change}
+          onChange={clearAndChange}
           {...props}
         />
       </label>
@@ -46,7 +55,7 @@ export function ApplicantFormStep({
     <>
       <h2>신청 정보를 입력해 주세요.</h2>
       <p className="hint">정확한 정보 입력은 원활한 대여에 도움이 됩니다.</p>
-      <form id="requestForm" onSubmit={advance}>
+      <form id="requestForm" onSubmit={advance} onInvalid={(event) => applyFieldValidity(event.target)}>
         {select(
           "faculty",
           "학부",
@@ -90,7 +99,7 @@ export function ApplicantFormStep({
           학번, 이름, 전화번호는 저장하지 않습니다. 공용 기기에서는 선택하지 마세요.
         </p>
         {remember && (
-          <button type="button" onClick={onClear}>
+          <button type="button" onClick={clearSaved}>
             저장 정보 삭제
           </button>
         )}
