@@ -1,0 +1,70 @@
+# FE 최종 시연 · 통합 QA (초안)
+
+관련 이슈: #81, #79, #77. 실제 통합 검증 전 체크리스트이며 완료 증적이 아닙니다.
+
+## 시연 준비
+
+- [x] 현재 develop fba0757 및 CI 48033265413 기록 (최종 병합 후 재확인)
+- [ ] 테스트 전용 DB, 가상 학생·물품·관리자 계정 준비 (새 DB는 운영 정책만 초기화; 물품·고유번호·임원 등록 필요)
+- [ ] 외부 문자 발송 차단: `SOLAPI_API_KEY`, `SOLAPI_API_SECRET`, `SOLAPI_SENDER` 미설정 확인. 운영 키 및 실제 연락처 사용 금지.
+- [ ] 실제 발송 테스트가 필요한 경우, 기존 대기 문자가 없는 새 격리 테스트 DB와 동의한 본인 번호만 사용. 기존 DB 초기화(`docker compose down -v`)는 데이터 전체 삭제이므로 폐기 가능한 로컬 테스트 DB임을 확인한 경우에만 허용하고 운영·공유 DB에서는 실행 금지.
+- [ ] Flyway V2 적용 및 가짜 발송기 테스트 결과 확인. SENT는 SOLAPI 접수이지 단말 수신 확인이 아님.
+- [ ] 서울 시간 기준 운영 가능 시간 및 휴무 조건 확인
+- [ ] FE lint/test/build와 production preview 확인
+
+## 시연 동선
+
+| 순서 | 학생/관리자 | 확인할 동작 |
+| --- | --- | --- |
+| 1 | 학생 | 홈에서 잔여 수량·반납 기한·물품 상세 확인 |
+| 2 | 학생 | 안내 → 신청 정보 입력 → 동의 → 접수 |
+| 3 | 관리자 | 로그인 → 대기 신청 → 고유번호·담당 임원·보증금·신분 확인 → 승인 |
+| 4 | 관리자 | 반납 처리 → 재고 복구 및 지각 판정 |
+| 5 | 관리자 | 학생 이용 제한·해제 및 이력 조회 |
+| 6 | 관리자 | 물품·사진·운영 정책·임원/당직 설정 확인 |
+| 7 | 관리자 | 대시보드·통계·작업 이력 조회 |
+
+## 검증 항목
+
+| 영역 | 정상·예외 시나리오 | 관련 이슈 | 실제 통합 QA |
+| --- | --- | --- | --- |
+| 신청 | 운영 종료·재고 소진·물품 삭제·응답 유실·동일 토큰 재시도·중복 클릭 | #84 | 미검증 |
+| 권한 | ADMIN/MASTER 메뉴 차이, 401/403/409, 비밀번호 변경 후 기존 세션 만료 | #37, #56 | 미검증 |
+| 이미지 | 등록·교체 및 비정상 경로 차단 (사진만 삭제하는 API는 없음) | #53, #75 | 미검증 |
+| 학생 검색 | 이름·학번 검색 후 주소 및 방문 기록 미노출, 상세 변경 후 재조회 | #54, #77 | 미검증 |
+| 운영 정책 | 운영시간 변경, 휴무 등록·삭제, 공휴일 2000~2100 범위 | #55 | 미검증 |
+| 당직표 | 시트 미연결·탭 없음·빈 탭·형식 오류 409 및 학생 연락 버튼 | #57 | 미검증 |
+| 통계 | 동명 품목 ID 구분, 빈 구간 0건, 평균·비율 null | #59 | 미검증 |
+| 관리자 오류 | 전체·일부 조회 실패, 버튼 중복 클릭 방지, 재조회 복구 | #85 | 미검증 |
+| 접근성 | 320/390/402/768/1440px, Tab·Shift+Tab, 모달 Escape, 화면 읽기 및 포커스 | #79 | 미검증 |
+| 보안 | 개인정보 저장·URL·콘솔·DOM·산출물·Mock 경로, CSRF 및 외부 URL | #71, #73, #77, #78 | 미검증 |
+
+## 기존 자동화 증적 (2026-12-08)
+
+| 기준 | 실행 | 결과 |
+| --- | --- | --- |
+| #92 병합 후 develop | [48018442134](https://github.com/dmu-loan/campus-loan/actions/runs/48018442134) | 52/52, lint·build 성공 |
+| #93 최신 head 검증 | [48018713872](https://github.com/dmu-loan/campus-loan/actions/runs/48018713872) | 57/57, lint·build 성공 |
+| #89 최신 head 검증 | [48018860809](https://github.com/dmu-loan/campus-loan/actions/runs/48018860809) | 56/56, lint·build 성공 |
+| #62 병합 후 develop | [48019384485](https://github.com/dmu-loan/campus-loan/actions/runs/48019384485) | CI 성공 |
+| #93 병합 후 develop | [48019528593](https://github.com/dmu-loan/campus-loan/actions/runs/48019528593) | CI 성공 |
+| #46 병합 후 develop (BE) | [48020967449](https://github.com/dmu-loan/campus-loan/actions/runs/48020967449) | backend check 성공 |
+| #67·#89 병합 후 develop (FE) | [48025593536](https://github.com/dmu-loan/campus-loan/actions/runs/48025593536) | 65/65, lint·build 성공 |
+| #96 개별 PR | [48025734911](https://github.com/dmu-loan/campus-loan/actions/runs/48025734911) | 67/67, lint·build 성공 (이후 병합) |
+| #97 개별 PR | [48025992401](https://github.com/dmu-loan/campus-loan/actions/runs/48025992401) | 65/65, lint·build 성공 (이후 병합) |
+
+#47 병합 후 [BE CI 48032586923](https://github.com/dmu-loan/campus-loan/actions/runs/48032586923) 성공, #96 병합 후 [FE CI 48033140295](https://github.com/dmu-loan/campus-loan/actions/runs/48033140295) 성공. #97 병합 커밋 `fba0757`의 [FE CI 48033265413](https://github.com/dmu-loan/campus-loan/actions/runs/48033265413) 67/67 성공. #98 데모 프록시 완전 분리 [CI 48035803671](https://github.com/dmu-loan/campus-loan/actions/runs/48035803671) 70/70 성공(미병합); 가상 HTTP 서버로 Vite dev/preview 일반·데모 4개 조합을 검증했습니다. 최종 전체 검사 결과는 별도 확인합니다.
+
+최신 FE develop 및 BE 검증은 변경 영역별 실행입니다. 최종 develop의 FE·BE 동시 검사와 실제 브라우저 QA는 별도 실행합니다. 실제 브라우저·Spring 통합 결과를 자동화 증적으로 대체하지 않습니다.
+
+## 완료 전 확인
+
+- [x] #67·#89 및 BE #41~46 병합 확인
+- [x] BE #47 최종 병합 확인 (`fbf0ca7`)
+- [x] #47 병합 후 [develop BE CI 성공](https://github.com/dmu-loan/campus-loan/actions/runs/48032586923)
+- [ ] 실제 통합 검증
+- [x] #96 Mock 격리와 #97 오류 UI 확대 리뷰·병합 확인
+- [ ] 실제 Vite dev/preview 및 브라우저 오류 복구 확인
+- [ ] 최종 README 경로·실행·데모 범위 갱신
+- [ ] 실제 QA 결과, 문제 재현 조건, 캡처(개인정보 제거) 및 GitHub Issue 기록
+- [ ] FE Notion 작업 보드·최종 시연·검증 문서 최신화
