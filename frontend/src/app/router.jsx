@@ -181,6 +181,14 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: "duty",
+            handle: { title: pages.duty },
+            lazy: async () => {
+              const screen = await import("../features/admin/duty/DutyPage");
+              return { Component: screen.DutyPage, loader: screen.loadMonth };
+            },
+          },
+          {
             id: "admin-examples",
             loader: loadExample("/__mocks/admin.json"),
             ErrorBoundary: LoadError,

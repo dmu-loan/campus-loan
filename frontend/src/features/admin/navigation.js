@@ -5,6 +5,7 @@ export const pages = {
   stock: "물품·고유번호",
   people: "지각·대여 제한",
   stats: "이용 통계",
+  duty: "당직표",
   settings: "운영 설정",
   staff: "임원 연락처",
   audit: "작업 이력",
