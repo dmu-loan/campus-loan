@@ -358,7 +358,7 @@ textarea {
   display: block;
   width: 100%;
   min-height: 44px;
-  border: 1px solid #c8cfdb;
+  border: 1px solid #818a99;
   border-radius: 8px;
   background: white;
   padding: 9px 12px;
@@ -941,7 +941,7 @@ body:has(.desk) .bar {
 .wizard input:not([type="checkbox"]),
 .wizard select {
   border-radius: 4px;
-  border-color: #dfe2e7;
+  border-color: #818a99;
   padding: 9px 14px;
 }
 .wizard label {
@@ -1331,7 +1331,7 @@ button.close,
 .applying main {
   padding-top: env(safe-area-inset-top);
 }
-body{ -webkit-tap-highlight-color:transparent }body.pointer-mode :focus{outline:none}body.pointer-mode dialog{outline:none}.instagram{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:12px;color:#536277;font-size:13px;text-underline-offset:3px}.instagram:hover,.instagram:focus-visible{text-decoration:underline}.callbox,.panel,.card,.record{box-shadow:none}.item:hover{background:#f7f8fa}@media(max-width:760px){.instagram{display:flex;width:fit-content;margin-inline-start:0}}
+body{ -webkit-tap-highlight-color:transparent }body.pointer-mode :focus:not(:focus-visible){outline:none}body.pointer-mode dialog{outline:none}.instagram{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:12px;color:#536277;font-size:13px;text-underline-offset:3px}.instagram:hover,.instagram:focus-visible{text-decoration:underline}.callbox,.panel,.card,.record{box-shadow:none}.item:hover{background:#f7f8fa}@media(max-width:760px){.instagram{display:flex;width:fit-content;margin-inline-start:0}}
 
 
 .record:has(> .row-actions){display:grid;grid-template-columns:minmax(0,1fr) max-content;justify-content:stretch;align-items:center}

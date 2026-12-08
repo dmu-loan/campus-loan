@@ -74,7 +74,7 @@ export function AdminLayout() {
             <h1>{title}</h1>
             {data && <small>{fmt(data.home.now)} 기준</small>}
           </div>
-          <Outlet context={{ data, setDetail }} />
+          <Outlet context={{ data, setDetail, account }} />
         </main>
       </div>
       {detail && (
