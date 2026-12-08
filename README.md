@@ -178,6 +178,10 @@ npm run dev
 
 `http://localhost:5173`에서 화면을 확인합니다. `/api` 요청은 백엔드(`8080`)로 프록시됩니다.
 
+### 6. 운영 배포
+
+서버 한 대에 Docker Compose(Nginx·Spring Boot·MySQL·Certbot)로 배포합니다. 절차는 [deploy/README.md](deploy/README.md)를 참고하세요.
+
 <br/>
 
 ## 📂 Project Structure (폴더 구조)
@@ -200,11 +204,14 @@ campus-loan/
 │       ├── main/resources/
 │       │   ├── application.yml      # 공통 설정
 │       │   ├── application-local.yml # 로컬 MySQL 접속
+│       │   ├── application-prod.yml # 운영 배포 (DB, HTTPS, 보안 쿠키)
 │       │   └── db/migration/        # Flyway 마이그레이션 (V1__init.sql …)
 │       └── test/
 ├── frontend/                        # React (담당: @wendygirl1336)
 ├── .github/                         # PR·이슈 템플릿, CODEOWNERS, CI
+├── deploy/                          # 운영 배포 (Nginx 설정, 백업, 배포 절차)
 ├── docker-compose.yml               # 로컬 MySQL
+├── docker-compose.prod.yml          # 운영 배포
 └── .env.example                     # 환경 변수 목록
 ```
 

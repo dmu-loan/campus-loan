@@ -35,3 +35,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 *.log
+
+# ===== 운영 DB 백업 (deploy/backup.sh) =====
+backups/

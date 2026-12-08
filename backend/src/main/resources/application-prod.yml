@@ -1,0 +1,16 @@
+# 운영 배포 (docker-compose.prod.yml): SPRING_PROFILES_ACTIVE=prod
+spring:
+  datasource:
+    # compose 네트워크 안의 mysql 서비스로 접속합니다.
+    url: jdbc:mysql://${DB_HOST:mysql}:3306/${DB_NAME:campus_loan}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DB_USERNAME:campus}
+    password: ${DB_PASSWORD}
+
+server:
+  # Nginx가 보낸 X-Forwarded-Proto를 믿어 HTTPS 요청으로 인식합니다(보안 쿠키·리다이렉트 주소).
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie:
+        # HTTPS에서만 세션 쿠키를 보냅니다.
+        secure: true
