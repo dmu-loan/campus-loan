@@ -52,10 +52,6 @@ function NotFound() {
   );
 }
 const adminPages = {
-  settings: async () => ({
-    Component: (await import("../features/admin/operations/SettingsPage"))
-      .SettingsPage,
-  }),
   staff: async () => ({
     Component: (await import("../features/admin/operations/StaffPage"))
       .StaffPage,
@@ -162,6 +158,22 @@ export const router = createBrowserRouter([
                 Component: screen.StatsPage,
                 loader: api.loadStats,
                 ErrorBoundary: screen.StatsError,
+              };
+            },
+          },
+          {
+            path: "settings",
+            handle: { title: pages.settings },
+            lazy: async () => {
+              const [screen, api] = await Promise.all([
+                import("../features/admin/operations/SettingsPage"),
+                import("../features/admin/operations/policy"),
+              ]);
+              return {
+                Component: screen.SettingsPage,
+                loader: api.loadSettings,
+                action: api.changeSettings,
+                ErrorBoundary: screen.SettingsError,
               };
             },
           },
