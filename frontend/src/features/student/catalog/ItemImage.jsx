@@ -1,8 +1,10 @@
 import { iconsByName } from "./items";
+import { itemImagePath } from "../../../utils/itemImagePath";
 export function ItemImage({ item }) {
   const icon = Object.hasOwn(iconsByName, item.title) && iconsByName[item.title];
-  return item.imageUrl ? (
-    <img className="catalog-photo" alt="" src={item.imageUrl} />
+  const imagePath = itemImagePath(item);
+  return imagePath ? (
+    <img className="catalog-photo" alt="" src={imagePath} referrerPolicy="no-referrer" />
   ) : icon ? (
     <img src={"/img/" + icon + ".svg"} alt="" />
   ) : (

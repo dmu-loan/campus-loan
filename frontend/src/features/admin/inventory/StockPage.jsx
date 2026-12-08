@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router-dom";
 import { Dialog } from "../../../components/Dialog";
+import { itemImagePath } from "../../../utils/itemImagePath";
 import { Record } from "../components/Record";
 import { ItemFields } from "./ItemFields";
 import { imageTypes } from "./inventory";
@@ -18,6 +19,7 @@ function ItemEditor({ item, onClose }) {
   const fetcher = useFetcher();
   const busy = fetcher.state !== "idle";
   const Form = fetcher.Form;
+  const imagePath = itemImagePath(item);
   return (
     <Dialog onClose={() => { if (!busy) onClose(); }}>
       <h2>{item ? item.title : "물품 등록"}</h2>
@@ -30,7 +32,7 @@ function ItemEditor({ item, onClose }) {
         </Form>
         {item && <>
           <h3>물품 사진</h3>
-          {item.imageUrl && <img src={item.imageUrl} alt={item.title} width="96" />}
+          {imagePath && <img src={imagePath} alt={item.title} width="96" referrerPolicy="no-referrer" />}
           <Form method="post" encType="multipart/form-data">
             <input type="hidden" name="id" value={item.id} />
             <input aria-label="물품 사진" type="file" name="file" accept={imageTypes.join(",")} required />
