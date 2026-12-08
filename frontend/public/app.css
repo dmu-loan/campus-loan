@@ -671,7 +671,7 @@ textarea {
 }
 select:required:invalid,
 input::placeholder {
-  color: #777d86;
+  color: #616d80;
   opacity: 1;
 }
 select option {
