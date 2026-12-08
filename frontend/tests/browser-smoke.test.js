@@ -88,7 +88,7 @@ function closeHttp(server) {
   });
 }
 
-test("실제 Chromium 빌드 화면에서 학생·관리자 이미지 fallback과 관리자 오류 재조회 확인", { timeout: 120000 }, async (t) => {
+test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 재시도·오류 복구 확인", { timeout: 120000 }, async (t) => {
   const executable = await browserPath();
   if (!executable) {
     t.skip("Chrome/Chromium not installed; set CHROME_BIN to run browser QA");
@@ -106,6 +106,9 @@ test("실제 Chromium 빌드 화면에서 학생·관리자 이미지 fallback�
   });
   const items = [make(1, "QA 정상 사진", "/api/items/1/image"), make(2, "QA 사진 없음", null),
     make(3, "QA 잘못된 사진", "/api/items/999/image")];
+  let availableItems = items;
+  let homeRequests = 0;
+  const applicationPayloads = [];
   let badImageRequests = 0;
   let dashboardFails = true;
   let dashboardRequests = 0;
@@ -115,7 +118,20 @@ test("실제 Chromium 빌드 화면에서 학생·관리자 이미지 fallback�
       res.writeHead(code, { "Content-Type": "application/json" });
       res.end(JSON.stringify(value));
     };
-    if (pathname === "/api/home") return respond(200, { ...home, items });
+    if (pathname === "/api/home") {
+      homeRequests++;
+      return respond(200, { ...home, items: availableItems });
+    }
+    if (pathname === "/api/applications" && req.method === "POST") {
+      let raw = "";
+      req.on("data", chunk => { raw += chunk; });
+      req.on("end", () => {
+        applicationPayloads.push(JSON.parse(raw));
+        if (applicationPayloads.length === 1) return respond(503, { message: "QA 응답 유실" });
+        return respond(201, { id: 123, status: "APPROVED", itemTitle: items[0].title, dueAt: items[0].dueAt });
+      });
+      return;
+    }
     if (pathname === "/api/duty/today") return respond(200, { date: home.now.slice(0, 10), slots: [] });
     if (pathname === "/api/auth/me") return respond(200, { username: "qa", name: "QA", role: "MASTER", staffId: null });
     if (pathname === "/api/admin/items") return respond(200, items);
@@ -170,6 +186,62 @@ test("실제 Chromium 빌드 화면에서 학생·관리자 이미지 fallback�
     await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     await find("!document.querySelector('dialog[open]')");
+    await width(390);
+    await go("/apply");
+    await find("Boolean(document.querySelector('.rule-cards'))");
+    await cdp.eval("document.querySelector('.advance').click()");
+    await find("Boolean(document.querySelector('#requestForm'))");
+    await cdp.eval("document.querySelector('#requestForm .advance').click()");
+    assert.equal(await cdp.eval("document.querySelector('[name=faculty]').validationMessage"), "학부를 선택해 주세요.");
+    const setField = (name, value) => cdp.eval(`(() => {
+      const field = document.querySelector('[name="' + ${JSON.stringify(name)} + '"]');
+      const prototype = field.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(prototype, 'value').set.call(field, ${JSON.stringify(value)});
+      field.dispatchEvent(new Event(field.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+    })()`);
+    await setField("faculty", Object.keys(home.departments)[0]);
+    await find("document.querySelector('[name=department]').options.length > 1");
+    await setField("department", Object.values(home.departments)[0][0]);
+    await setField("studentNo", "123");
+    await setField("phone", "01012345678");
+    await setField("name", "QA 가상 학생");
+    await setField("item", "1");
+    await cdp.eval("document.querySelector('#requestForm .advance').click()");
+    assert.equal(await cdp.eval("document.querySelector('[name=studentNo]').validationMessage"), "학번은 숫자 8자리로 입력해 주세요.");
+    await setField("studentNo", "20269999");
+    assert.equal(await cdp.eval("document.querySelector('[name=studentNo]').validationMessage"), "");
+    await cdp.eval("document.querySelector('#requestForm .advance').click()");
+    await find("Boolean(document.querySelector('#consent-form'))");
+    const refreshHome = async () => {
+      const before = homeRequests;
+      await cdp.eval("document.dispatchEvent(new Event('visibilitychange'))");
+      await until(() => homeRequests > before, "home revalidation");
+    };
+    availableItems = items.slice(1);
+    await refreshHome();
+    await find("document.body.innerText.includes('신청 물품을 다시 확인해 주세요.')");
+    await cdp.eval("Array.from(document.querySelectorAll('button')).find(b => b.textContent === '신청 정보 수정하기').click()");
+    await find("Boolean(document.querySelector('#requestForm'))");
+    assert.equal(await cdp.eval("document.querySelector('[name=studentNo]').value"), "20269999");
+    availableItems = items;
+    await refreshHome();
+    await find("Array.from(document.querySelector('[name=item]').options).some(o => o.value === '1' && !o.disabled)");
+    await setField("item", "1");
+    await cdp.eval("document.querySelector('#requestForm .advance').click()");
+    await find("Boolean(document.querySelector('#consent-form'))");
+    await cdp.eval("document.querySelector('[name=consent]').click()");
+    await cdp.eval("document.querySelector('#consent-form .advance').click()");
+    await find("document.body.innerText.includes('접수 결과를 확인할 수 없어요')");
+    assert.equal(applicationPayloads.length, 1);
+    availableItems = [];
+    await refreshHome();
+    await find("document.querySelector('#consent-form .advance')?.textContent.includes('같은 신청서로 다시 시도')");
+    await cdp.eval("document.querySelector('#consent-form .advance').click()");
+    await find("document.body.innerText.includes('이미 승인된 신청이에요')");
+    assert.equal(applicationPayloads.length, 2);
+    assert.deepEqual(applicationPayloads[1], applicationPayloads[0]);
+    assert.ok(applicationPayloads[0].requestToken);
+    availableItems = items;
     await width(1440);
     await go("/admin/stock");
     await find("document.body.innerText.includes('QA 정상 사진')");

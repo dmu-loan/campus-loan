@@ -1,4 +1,5 @@
 import { applicationUnavailable } from "./itemAvailability";
+import { guidedValidation } from "./fieldMessage";
 
 export function ApplicantFormStep({
   home,
@@ -14,7 +15,7 @@ export function ApplicantFormStep({
     return (
       <label>
         {label}
-        <select name={name} required value={form[name] || ""} onChange={change}>
+        <select name={name} required value={form[name] || ""} {...guidedValidation(name, change)}>
           <option value="">
             {label}
             {name === "item" ? "을" : "를"} 선택해 주세요.
@@ -36,7 +37,7 @@ export function ApplicantFormStep({
           name={name}
           required
           value={form[name] || ""}
-          onChange={change}
+          {...guidedValidation(name, change)}
           {...props}
         />
       </label>

@@ -4,7 +4,7 @@
 
 ## 시연 준비
 
-- [x] 현재 develop a9fb8e3 및 CI 48044011300 기록 (FE 70/70)
+- [x] 현재 develop cf3ca38 및 CI 48058095666 기록 (FE 73/73)
 - [ ] 테스트 전용 DB, 가상 학생·물품·관리자 계정 준비 (새 DB는 운영 정책만 초기화; 물품·고유번호·임원 등록 필요)
 - [ ] 외부 문자 발송 차단: `SOLAPI_API_KEY`, `SOLAPI_API_SECRET`, `SOLAPI_SENDER` 미설정 확인. 운영 키 및 실제 연락처 사용 금지.
 - [ ] 실제 발송 테스트가 필요한 경우, 기존 대기 문자가 없는 새 격리 테스트 DB와 동의한 본인 번호만 사용. 기존 DB 초기화(`docker compose down -v`)는 데이터 전체 삭제이므로 폐기 가능한 로컬 테스트 DB임을 확인한 경우에만 허용하고 운영·공유 DB에서는 실행 금지.
@@ -53,7 +53,7 @@
 | #96 개별 PR | [48025734911](https://github.com/dmu-loan/campus-loan/actions/runs/48025734911) | 67/67, lint·build 성공 (이후 병합) |
 | #97 개별 PR | [48025992401](https://github.com/dmu-loan/campus-loan/actions/runs/48025992401) | 65/65, lint·build 성공 (이후 병합) |
 
-#47 병합 후 [BE CI 48032586923](https://github.com/dmu-loan/campus-loan/actions/runs/48032586923) 성공, #96 병합 후 [FE CI 48033140295](https://github.com/dmu-loan/campus-loan/actions/runs/48033140295) 성공. #97 병합 커밋 `fba0757`의 [FE CI 48033265413](https://github.com/dmu-loan/campus-loan/actions/runs/48033265413) 67/67 성공. #98 데모 프록시 완전 분리 [CI 48035803671](https://github.com/dmu-loan/campus-loan/actions/runs/48035803671) 70/70 성공 후 병합; 가상 HTTP 서버로 Vite dev/preview 일반·데모 4개 조합을 검증했습니다. #98 병합 후 [CI 48043887103](https://github.com/dmu-loan/campus-loan/actions/runs/48043887103) 및 #95 병합 후 [CI 48044011300](https://github.com/dmu-loan/campus-loan/actions/runs/48044011300) 모두 70/70 성공. #100 루트 README도 병합되었습니다. BE #47 이후 backend/ 및 DB·CI 설정 177개 파일의 Git blob SHA가 동일합니다. 전체 검사 결과는 별도 확인합니다.
+#47 병합 후 [BE CI 48032586923](https://github.com/dmu-loan/campus-loan/actions/runs/48032586923) 성공, #96 병합 후 [FE CI 48033140295](https://github.com/dmu-loan/campus-loan/actions/runs/48033140295) 성공. #97 병합 커밋 `fba0757`의 [FE CI 48033265413](https://github.com/dmu-loan/campus-loan/actions/runs/48033265413) 67/67 성공. #98 데모 프록시 완전 분리 [CI 48035803671](https://github.com/dmu-loan/campus-loan/actions/runs/48035803671) 70/70 성공 후 병합; 가상 HTTP 서버로 Vite dev/preview 일반·데모 4개 조합을 검증했습니다. #98 병합 후 [CI 48043887103](https://github.com/dmu-loan/campus-loan/actions/runs/48043887103) 및 #95 병합 후 [CI 48044011300](https://github.com/dmu-loan/campus-loan/actions/runs/48044011300) 모두 70/70 성공. #100 루트 README도 병합되었습니다. BE #47 이후 운영 소스는 유지되었고 #103 동시 승인 테스트가 추가되었습니다. [#103 병합 후 Gradle check 성공](https://github.com/dmu-loan/campus-loan/actions/runs/48057466783). #105 입력 오류 안내 한국어화 병합 및 [FE CI 73/73](https://github.com/dmu-loan/campus-loan/actions/runs/48058095666) 성공. 전체 검사 결과는 별도 확인합니다.
 
 최신 FE develop 및 BE 검증은 변경 영역별 실행입니다. 최종 develop의 FE·BE 동시 검사와 실제 브라우저 QA는 별도 실행합니다. 실제 브라우저·Spring 통합 결과를 자동화 증적으로 대체하지 않습니다.
 
@@ -69,3 +69,7 @@
 - [x] README 경로·실행·데모 범위 및 당일 반납 물품 신청 마감 기준 갱신
 - [ ] 실제 QA 결과, 문제 재현 조건, 캡처(개인정보 제거) 및 GitHub Issue 기록
 - [ ] FE Notion 작업 보드·최종 시연·검증 문서 최신화
+
+### BE 담당 통합 검증 공유 (2026-12-08)
+
+BE 담당이 develop `68a1389`에서 격리 MySQL DB 및 문자 키 미설정으로 실제 API 69개 항목 정상 확인을 공유했습니다. 인증·세션·물품·신청 토큰·승인·반납·학생 제한·운영 설정·당직·통계·이력 및 문자 PENDING 기록을 포함합니다. 이는 BE 담당의 실행 보고이며 본 FE 브라우저 테스트에서 실제 Spring을 실행한 결과는 아닙니다. 최신 FE·BE 연결 화면 E2E, 운영시간 현장 확인, 실제 문자 수신 및 모바일 실기기는 별도 확인합니다.
