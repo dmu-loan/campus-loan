@@ -99,14 +99,23 @@ function closeHttp(server) {
 }
 
 async function closeChrome(chrome) {
-  if (chrome.exitCode !== null || chrome.signalCode !== null) return;
-  const exited = once(chrome, "exit");
-  chrome.kill();
-  const ended = await Promise.race([exited.then(() => true), delay(3000, false, { ref: false })]);
-  if (!ended) {
-    chrome.kill("SIGKILL");
-    await Promise.race([exited, delay(3000, undefined, { ref: false })]);
-  }
+  if (!chrome?.pid) return;
+  const running = chrome.exitCode === null && chrome.signalCode === null;
+  const exited = running ? once(chrome, "exit") : Promise.resolve();
+  const terminate = signal => {
+    try {
+      // The detached POSIX process group belongs only to this test browser.
+      if (process.platform !== "win32") process.kill(-chrome.pid, signal);
+      else if (chrome.exitCode === null && chrome.signalCode === null) chrome.kill(signal);
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
+    }
+  };
+  terminate("SIGTERM");
+  await Promise.race([exited, delay(3000, undefined, { ref: false })]);
+  // Chrome may leave renderer or utility children writing its profile.
+  terminate("SIGKILL");
+  await Promise.race([exited, delay(3000, undefined, { ref: false })]);
 }
 
 test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 재시도·오류 복구 확인", { timeout: 120000 }, async (t) => {
@@ -117,7 +126,21 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
   }
   const root = fileURLToPath(new URL("../", import.meta.url));
   const temp = await mkdtemp(join(tmpdir(), "campus-browser-qa-"));
-  t.after(() => rm(temp, { recursive: true, force: true }));
+  let backend, app, chrome, cdp;
+  // One ordered hook: stop the browser and both servers before deleting files.
+  // All cleanup stages run even if an earlier one fails.
+  t.after(async () => {
+    try {
+      try { cdp?.close(); } finally { await closeChrome(chrome); }
+    } finally {
+      try {
+        if (app) await closeHttp(app.httpServer);
+      } finally {
+        try { if (backend) await closeHttp(backend); }
+        finally { await rm(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+      }
+    }
+  });
   const outDir = join(temp, "dist");
   await build({ root, logLevel: "silent", mode: "production", build: { outDir, emptyOutDir: true } });
   const home = JSON.parse(await readFile(join(root, "src/mocks/student.json"), "utf8"));
@@ -133,7 +156,7 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
   let badImageRequests = 0;
   let dashboardFails = true;
   let dashboardRequests = 0;
-  const backend = createServer((req, res) => {
+  backend = createServer((req, res) => {
     const pathname = new URL(req.url, "http://localhost").pathname;
     const respond = (code, value) => {
       res.writeHead(code, { "Content-Type": "application/json" });
@@ -172,19 +195,15 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
   });
   backend.listen(0, "127.0.0.1");
   await once(backend, "listening");
-  t.after(() => closeHttp(backend));
-  const app = await preview({ root, mode: "production", logLevel: "silent", build: { outDir },
+  app = await preview({ root, mode: "production", logLevel: "silent", build: { outDir },
     preview: { host: "127.0.0.1", port: 0, strictPort: true,
       proxy: { "/api": "http://127.0.0.1:" + backend.address().port } } });
   const base = "http://127.0.0.1:" + app.httpServer.address().port;
   const profile = join(temp, "chrome");
   // Only a disposable profile and synthetic localhost services are used.
-  const chrome = spawn(executable, ["--headless", "--no-sandbox", "--disable-dev-shm-usage",
+  chrome = spawn(executable, ["--headless", "--no-sandbox", "--disable-dev-shm-usage",
     "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
-    "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"], { stdio: "ignore" });
-  let cdp;
-  t.after(async () => { await closeChrome(chrome); });
-  t.after(async () => { await closeHttp(app.httpServer); });
+    "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"], { stdio: "ignore", detached: process.platform !== "win32" });
   try {
     const port = await until(async () => (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0], "Chrome debug port");
     const tab = await until(async () => (await (await fetch("http://127.0.0.1:" + port + "/json/list")).json()).find(x => x.type === "page"), "Chrome tab");
@@ -290,9 +309,8 @@ test("실제 Chromium 화면에서 이미지·신청 유효성·동일 토큰 �
     assert.ok(dashboardRequests >= 2);
     assert.equal(badImageRequests, 0, "invalid image path must never be requested");
     assert.equal(await cdp.eval("document.documentElement.scrollWidth <= innerWidth"), true);
-  } finally {
-    cdp?.close();
-    try { await closeChrome(chrome); }
-    finally { await closeHttp(app.httpServer); }
+  } catch (error) {
+    t.diagnostic("QA failed: " + error.message);
+    throw error;
   }
 });
