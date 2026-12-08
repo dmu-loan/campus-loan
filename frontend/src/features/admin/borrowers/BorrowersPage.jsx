@@ -1,4 +1,5 @@
-import { Form, useLoaderData, useRevalidator, useRouteError, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useFetcher, useLoaderData, useLocation, useNavigate, useRevalidator, useRouteError } from "react-router-dom";
 import { Dialog } from "../../../components/Dialog";
 import { BorrowerDetail } from "./BorrowerDetail";
 import { Record } from "../components/Record";
@@ -11,22 +12,31 @@ export function LoadError() {
 }
 
 export function BorrowersPage() {
-  const { students, detail } = useLoaderData();
-  const [params, setParams] = useSearchParams();
-  const { revalidate } = useRevalidator();
-  function select(studentNo) {
-    const next = new URLSearchParams(params);
-    if (studentNo) next.set("student", studentNo);
-    else next.delete("student");
-    setParams(next, { replace: true });
+  const initial = useLoaderData();
+  const list = useFetcher();
+  const [selected, select] = useState(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+  // 이전 버전에서 공유된 조회 주소도 현재 방문 기록에서 정리한다.
+  useEffect(() => {
+    if (location.search) navigate(location.pathname, { replace: true });
+  }, [location.pathname, location.search, navigate]);
+  const students = list.data?.students ?? initial.students;
+  function search(event) {
+    event.preventDefault();
+    select(null);
+    const fields = new FormData(event.currentTarget);
+    const params = new URLSearchParams({ q: fields.get("q") || "" });
+    if (fields.has("suspended")) params.set("suspended", "true");
+    list.load("/admin/people?" + params);
   }
   return (
     <>
-      <Form method="get" className="inline" key={[params.get("q"), params.get("suspended")].join(":")}>
-        <label>이름·학번 검색<input type="search" name="q" defaultValue={params.get("q") || ""} /></label>
-        <label><input type="checkbox" name="suspended" value="true" defaultChecked={params.get("suspended") === "true"} />이용 제한 학생만</label>
-        <button>조회</button>
-      </Form>
+      <form className="inline" onSubmit={search}>
+        <label>이름·학번 검색<input type="search" name="q" /></label>
+        <label><input type="checkbox" name="suspended" value="true" />이용 제한 학생만</label>
+        <button disabled={list.state !== "idle"}>조회</button>
+      </form>
       {students.map((student) => (
         <Record key={student.studentNo} title={student.name + " · " + student.studentNo}
           info={"누적 지각 " + student.lateCount + "회 · " + (student.suspended ? "이용 제한" : "신청 가능")}>
@@ -34,8 +44,19 @@ export function BorrowersPage() {
         </Record>
       ))}
       {!students.length && <p className="empty">조건에 맞는 학생이 없습니다.</p>}
-      {detail?.student && <BorrowerDetail key={detail.student.studentNo} student={detail.student} onClose={() => select(null)} />}
-      {detail?.error && <Dialog onClose={() => select(null)}><p role="alert">{detail.error}</p><button onClick={revalidate}>상세 다시 조회</button></Dialog>}
+      {selected && <SelectedBorrower key={selected} studentNo={selected} onClose={() => select(null)} />}
     </>
   );
+}
+
+function SelectedBorrower({ studentNo, onClose }) {
+  const { load, data } = useFetcher();
+  const path = "/admin/people?student=" + encodeURIComponent(studentNo);
+  useEffect(() => { load(path); }, [load, path]);
+  if (data?.detail?.student) return <BorrowerDetail student={data.detail.student} onClose={onClose} />;
+  return <Dialog onClose={onClose}>
+    {data?.detail?.error
+      ? <><p role="alert">{data.detail.error}</p><button onClick={() => load(path)}>상세 다시 조회</button></>
+      : <p role="status">학생 정보를 불러오는 중입니다.</p>}
+  </Dialog>;
 }
