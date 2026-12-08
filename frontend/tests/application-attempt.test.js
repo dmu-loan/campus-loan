@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  validateNewApplication,
+  prepareApplicationAttempt,
+  isUncertainApplicationError,
+} from "../src/features/student/application/applicationAttempt.js";
+
+const form = {
+  faculty: "컴퓨터공학부", department: "컴퓨터소프트웨어공학과",
+  studentNo: "20261234", name: "테스트", phone: "010-1234-5678",
+  item: "7", consent: true,
+};
+const item = { id: 7, title: "우산", available: 1, nextDay: true, pickupNote: "수령 안내" };
+const home = { open: true, now: "2026-12-08T14:00:00", policy: {}, items: [item] };
+
+test("신규 신청에서 삭제된 물품과 재고 소진은 안내하고 제출하지 않는다", () => {
+  assert.match(validateNewApplication(form, undefined, { ...home, items: [] }).error, /물품/);
+  assert.match(prepareApplicationAttempt(form, { ...item, available: 0 }, home, null).error, /수량/);
+});
+
+test("재시도는 품목 삭제·운영 종료 이후에도 원래 payload와 토큰을 유지한다", () => {
+  const first = prepareApplicationAttempt(form, item, home, null, () => "token-1").attempt;
+  const retry = prepareApplicationAttempt(
+    { ...form, name: "변경" }, undefined, { ...home, open: false, items: [] },
+    first, () => { throw new Error("새 토큰 생성 금지"); },
+  ).attempt;
+  assert.strictEqual(retry, first);
+  assert.equal(retry.payload.requestToken, "token-1");
+  assert.equal(retry.payload.phone, "01012345678");
+  assert.equal(retry.payload.itemId, 7);
+  assert.equal(retry.item.pickupNote, "수령 안내");
+});
+
+test("서버 확정 오류와 접수 불확실 오류를 구분한다", () => {
+  for (const status of [400, 404, 409, 422]) {
+    assert.equal(isUncertainApplicationError({ status }), false);
+  }
+  for (const status of [undefined, 401, 403, 408, 429, 500, 503]) {
+    assert.equal(isUncertainApplicationError({ status }), true);
+  }
+});

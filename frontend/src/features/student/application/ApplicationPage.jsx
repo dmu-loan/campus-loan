@@ -10,7 +10,7 @@ import { readProfile, saveProfile, removeProfile } from "./readProfile";
 import { GuidelinesStep } from "./GuidelinesStep";
 import { ApplicantFormStep } from "./ApplicantFormStep";
 import { ReviewStep } from "./ReviewStep";
-import { validateApplication } from "./validation";
+import { validateNewApplication, prepareApplicationAttempt, isUncertainApplicationError } from "./applicationAttempt";
 import { submitApplication } from "./submitApplication";
 export function ApplicationPage() {
   const { home, notify } = useOutletContext();
@@ -19,7 +19,7 @@ export function ApplicationPage() {
   const [profile] = useState(readProfile);
   const [pickupNote, setPickupNote] = useState("");
   const saved = Boolean(profile);
-  const token = useRef(null);
+  const [attempt, setAttempt] = useState(null);
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -31,6 +31,8 @@ export function ApplicationPage() {
   }));
   const [remember, setRemember] = useState(saved);
   const item = home.items.find((i) => String(i.id) === String(form.item));
+  const unavailable = applicationUnavailable(item, home);
+  const reviewItem = attempt?.item ?? item;
   const image = (name) => (
     <img alt="" src={"/img/apply/" + step + "-" + name + ".svg"} />
   );
@@ -40,7 +42,7 @@ export function ApplicationPage() {
   };
   function change(e) {
     const { name, value } = e.target;
-    token.current = null;
+    if (attempt || submitting.current) return;
     setError("");
     setForm((old) => ({
       ...old,
@@ -51,40 +53,37 @@ export function ApplicationPage() {
   }
   async function advance(e) {
     e.preventDefault();
-    const result = validateApplication(
-      { ...form, itemId: String(form.item ?? "") },
-      home.items.map((i) => ({ ...i, id: String(i.id) })),
-    );
-    if (Object.keys(result.errors).length) {
-      notify(Object.values(result.errors)[0]);
-      move(2);
-      return;
-    }
-    const unavailable = applicationUnavailable(item, home);
-    if (unavailable && !token.current) {
-      notify(unavailable);
-      move(2);
-      return;
-    }
+    if (submitting.current) return;
     if (step === 2) {
+      const result = validateNewApplication(form, item, home);
+      if (result.error) {
+        notify(result.error);
+        return;
+      }
       move(3);
       return;
     }
-    if (submitting.current || !form.consent) return;
+    if (!attempt && !form.consent) return;
+    const prepared = prepareApplicationAttempt(form, item, home, attempt);
+    if (prepared.error) {
+      setError(prepared.error);
+      return;
+    }
+    const currentAttempt = prepared.attempt;
     submitting.current = true;
+    setAttempt(currentAttempt);
     setBusy(true);
     setError("");
     try {
-      token.current ??= crypto.randomUUID();
-      await submitApplication({
-        ...result.data,
-        faculty: form.faculty,
-        itemId: Number(result.data.itemId),
-        consent: true,
-        requestToken: token.current,
-      });
+      await submitApplication(currentAttempt.payload);
     } catch (err) {
-      setError(err.message);
+      const uncertain = isUncertainApplicationError(err);
+      if (!uncertain) setAttempt(null);
+      setError(
+        uncertain
+          ? "접수 결과를 확인할 수 없어요. 같은 신청서로 다시 시도해 주세요."
+          : err.message,
+      );
       return;
     } finally {
       submitting.current = false;
@@ -96,7 +95,8 @@ export function ApplicationPage() {
     } catch {
       notify("이 기기에 신청 정보를 저장할 수 없습니다.");
     }
-    setPickupNote(item.pickupNote || "");
+    setPickupNote(currentAttempt.item.pickupNote || "");
+    setAttempt(null);
     setForm({});
     move(4);
   }
@@ -117,11 +117,11 @@ export function ApplicationPage() {
       notify("저장 정보를 삭제하지 못했습니다.");
       return;
     }
-    token.current = null;
+    setError("");
     setRemember(false);
     setForm({ item: form.item, consent: false });
   }
-  if (!home.open && step !== 4 && !token.current)
+  if (!home.open && step === 1)
     return (
       <section className="panel">
         <h1>대여 신청이 마감됐어요</h1>
@@ -150,7 +150,7 @@ export function ApplicationPage() {
     <>
       <div className="wizard-bar">
         <button
-          disabled={busy}
+          disabled={busy || Boolean(attempt)}
           aria-label="이전"
           onClick={() => (step === 1 ? navigate("/") : move(step - 1))}
         >
@@ -189,6 +189,7 @@ export function ApplicationPage() {
         {step === 1 && (
           <GuidelinesStep image={image} arrow={arrow} onNext={() => move(2)} />
         )}
+        {step === 2 && !home.open && <p role="alert">{unavailable}</p>}
         {step === 2 && (
           <ApplicantFormStep
             home={home}
@@ -201,11 +202,21 @@ export function ApplicationPage() {
             arrow={arrow}
           />
         )}
-        {step === 3 && item && (
+        {step === 3 && !attempt && unavailable && (
+          <section className="panel">
+            <h2>신청 물품을 다시 확인해 주세요.</h2>
+            <p role="alert">{error || unavailable}</p>
+            <button type="button" onClick={() => { setError(""); move(2); }}>
+              신청 정보 수정하기
+            </button>
+          </section>
+        )}
+        {step === 3 && reviewItem && (attempt || !unavailable) && (
           <ReviewStep
             busy={busy}
             error={error}
-            item={item}
+            item={reviewItem}
+            retrying={Boolean(attempt)}
             form={form}
             image={image}
             arrow={arrow}
