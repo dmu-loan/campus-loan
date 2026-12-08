@@ -81,3 +81,10 @@ BE 담당이 develop `68a1389`에서 격리 MySQL DB 및 문자 키 미설정으
 - #107 head `98893f4` [CI 74/74](https://github.com/dmu-loan/campus-loan/actions/runs/48096795888): 실제 production 빌드 + demo preview Chromium 390px 학생 홈 및 연락 화면의 정상 미등록 상태 확인. #101과 별도 PR 실행 결과.
 - #54·#55·#85 완료 조건 확인 및 종료. #53·#56·#57·#78·#79·#81은 각 잔여 조건 및 리뷰/병합을 관리한다.
 - 최종 FE PR 병합 이후 develop 전체 회귀, 자동 연체 누적·시간 경계, 실기기 Safari/Chrome·스크린리더, 외부 서비스 연동은 별도 확인. 배포 및 운영 검증은 BE/배포 담당 범위이며 이 문서에서 완료 처리하지 않는다.
+
+### 후속 검증 기록 (2026-12-09)
+
+- #101 head `4c44766`, CI 병합 커밋 `16ca795`: [일반 CI](https://github.com/dmu-loan/campus-loan/actions/runs/48098429150), [Integration QA 25/25](https://github.com/dmu-loan/campus-loan/actions/runs/48098429156) 성공. FE 75/75·lint/build, BE check/bootJar, SENT 0. 오래된 재고 응답 상태에서 실제 409·UI 재조회, ADMIN 조회 전용·403, 계정 발급·비밀번호 변경에 따른 기존 세션 만료·비활성화 추가 확인. #53 완료 종료.
+- #107 head `7c2f9a8` [CI 74/74](https://github.com/dmu-loan/campus-loan/actions/runs/48098820742): 실제 demo preview 두 화면 및 가상 응답 당직 전화 링크/개인정보 비노출·조회 오류 복구·관리자 시트 저장/재조회·월 선택 확인. 실제 Sheets 및 전화 앱 연동과 구분.
+- BE Gradle check에는 AdminStaffApiTests의 마지막 MASTER 권한 강등 방지·본인 비활성화 409, AdminLoanApiTests의 연체 3회 자동 제한, OperatingCalendarTests의 마감 정각·다음 운영일(주말/공휴일/중단) 및 StudentApiTests의 당일 품목 마감 구분이 포함된다. 이는 BE 테스트 결과이며 브라우저 종단 간 실행 결과와 구분한다. FE item-availability.test.js에도 서버 시각 마감 경계 검증이 포함된다.
+- 모바일 실기기/Safari/스크린리더, 실제 외부 연동과 #101·#107 병합 후 develop 회귀는 남아 있다. 배포 관련 #108/#109는 이채린 담당이며 FE 작업 대상에서 제외한다.
