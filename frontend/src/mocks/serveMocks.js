@@ -30,6 +30,10 @@ export function serveMocks(server, demo) {
       let result;
       if (path === "/api/home" && req.method === "GET") {
         result = { status: 200, body: JSON.parse(await readFile(new URL("./student.json", import.meta.url), "utf8")) };
+      } else if (path === "/api/duty/today" && req.method === "GET") {
+        // No real contact information is used in the demo. Match the fixture date.
+        const home = JSON.parse(await readFile(new URL("./student.json", import.meta.url), "utf8"));
+        result = { status: 200, body: { date: home.now.slice(0, 10), slots: [] } };
       } else {
         let raw = "";
         for await (const chunk of req) raw += chunk;
