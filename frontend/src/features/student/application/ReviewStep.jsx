@@ -7,6 +7,7 @@ export function ReviewStep({
   arrow,
   onConsentChange,
   busy,
+  retrying,
   error,
   onEdit,
   advance,
@@ -31,7 +32,7 @@ export function ReviewStep({
       <section className="confirm-card">
         <div className="confirm-title">
           <b>신청 정보 확인</b>
-          <button disabled={busy} onClick={onEdit}>
+          <button type="button" disabled={busy || retrying} onClick={onEdit}>
             수정하기 {image("PhBracketsAngle")}
           </button>
         </div>
@@ -61,7 +62,7 @@ export function ReviewStep({
             <input
               type="checkbox"
               name="consent"
-              disabled={busy}
+              disabled={busy || retrying}
               required
               checked={form.consent}
               onChange={(e) => onConsentChange(e.target.checked)}
@@ -70,12 +71,15 @@ export function ReviewStep({
           </label>
         </div>
         {error && <p role="alert">{error}</p>}
+        {retrying && !busy && (
+          <p>중복 신청을 방지하기 위해 접수 결과를 확인할 때까지 신청 정보는 변경할 수 없어요.</p>
+        )}
         <p>
           같은 학번으로 대기 중인 신청이나 미반납 물품이 있으면 새로 신청할 수
           없어요.
         </p>
         <button disabled={busy} className="primary advance">
-          {busy ? "접수 중…" : "신청하기"}
+          {busy ? "접수 중…" : retrying ? "같은 신청서로 다시 시도" : "신청하기"}
           {arrow}
         </button>
       </form>

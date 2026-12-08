@@ -1,5 +1,6 @@
 export function applicationUnavailable(item, home) {
   if (!home.open) return home.closedReason || "운영이 종료됐어요.";
+  if (!item) return "선택한 물품을 더 이상 신청할 수 없어요.";
   if (item.available <= 0) return "남은 수량이 없어요.";
   const cutoff = home.policy.applyCutoff;
   if (!item.nextDay && cutoff && home.now.slice(11, 19).padEnd(8, ":00") >= cutoff.padEnd(8, ":00")) {
