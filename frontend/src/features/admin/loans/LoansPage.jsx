@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSearchParams, useLoaderData, useRevalidator, useRouteError } from "react-router-dom";
 import { Record } from "../components/Record";
+import { LoadErrorPanel } from "../components/LoadErrorPanel";
 import { SearchBox } from "../components/SearchBox";
 import { formatDate } from "../../../utils/formatDate";
 import { ProcessingDialog } from "./ProcessingDialog";
@@ -10,13 +11,8 @@ export function ProcessingError() {
   const error = useRouteError();
   const { revalidate, state } = useRevalidator();
   return (
-    <section className="panel">
-      <h2>대여 정보를 불러오지 못했어요</h2>
-      <p role="alert">{error.message}</p>
-      <button disabled={state === "loading"} onClick={() => revalidate()}>
-        다시 조회
-      </button>
-    </section>
+    <LoadErrorPanel className="panel" title="대여 정보를 불러오지 못했어요"
+      message={error?.message || "대여 정보를 불러오지 못했어요"} busy={state === "loading"} onRetry={revalidate} />
   );
 }
 

@@ -4,6 +4,7 @@ import {
 import "chart.js/auto";
 import { Chart as ReactChart } from "react-chartjs-2";
 import { Pair } from "../../../components/Pair";
+import { LoadErrorPanel } from "../components/LoadErrorPanel";
 import { itemLabels } from "./loadStats";
 
 function Chart({ title, values }) {
@@ -52,14 +53,10 @@ export function StatsError() {
   const error = useRouteError();
   const { revalidate, state } = useRevalidator();
   return (
-    <section className="panel">
-      <h2>이용 통계를 불러오지 못했어요</h2>
-      <p role="alert">{error.message}</p>
-      <button disabled={state === "loading"} onClick={() => revalidate()}>
-        다시 조회
-      </button>
+    <LoadErrorPanel className="panel" title="이용 통계를 불러오지 못했어요"
+      message={error?.message || "이용 통계를 불러오지 못했어요"} busy={state === "loading"} onRetry={revalidate}>
       <a href="/admin/stats">검색 조건 초기화</a>
-    </section>
+    </LoadErrorPanel>
   );
 }
 
