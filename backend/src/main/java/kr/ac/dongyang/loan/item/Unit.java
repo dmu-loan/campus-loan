@@ -61,6 +61,14 @@ public class Unit {
     status = UnitStatus.AVAILABLE;
   }
 
+  /** 관리자가 AVAILABLE ↔ DISABLED로 바꿉니다. 대여 중 상태는 승인·반납으로만 바뀝니다. */
+  public void changeStatus(UnitStatus next) {
+    if (status == UnitStatus.RENTED || next == UnitStatus.RENTED) {
+      throw new IllegalStateException("대여 중 상태는 승인·반납으로만 바뀝니다: " + code);
+    }
+    status = next;
+  }
+
   public Long getId() {
     return id;
   }

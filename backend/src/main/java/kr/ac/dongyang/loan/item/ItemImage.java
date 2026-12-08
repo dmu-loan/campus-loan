@@ -47,6 +47,12 @@ public class ItemImage {
     this.data = data;
   }
 
+  /** 사진을 바꿉니다. 품목당 사진은 하나입니다. */
+  public void replace(String contentType, byte[] data) {
+    this.contentType = contentType;
+    this.data = data;
+  }
+
   public Long getItemId() {
     return itemId;
   }

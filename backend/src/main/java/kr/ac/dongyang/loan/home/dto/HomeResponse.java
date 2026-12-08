@@ -1,11 +1,10 @@
 package kr.ac.dongyang.loan.home.dto;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
-import kr.ac.dongyang.loan.policy.Closure;
+import kr.ac.dongyang.loan.policy.dto.ClosureResponse;
 
 /** GET /api/home 응답. 학생 홈·대여 신청·운영 시간 화면이 함께 씁니다. */
 public record HomeResponse(
@@ -34,12 +33,4 @@ public record HomeResponse(
       long available,
       LocalDateTime dueAt,
       String pickupNote) {}
-
-  public record ClosureResponse(Long id, LocalDate startsOn, LocalDate endsOn, String reason) {
-
-    public static ClosureResponse from(Closure closure) {
-      return new ClosureResponse(
-          closure.getId(), closure.getStartDate(), closure.getEndDate(), closure.getReason());
-    }
-  }
 }
