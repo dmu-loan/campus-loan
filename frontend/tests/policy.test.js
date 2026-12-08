@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { policyFields, closureFields, loadSettings, changeSettings } from "../src/features/admin/operations/policy.js";
+import { policyFields, closureFields, loadSettings, changeSettings, validHolidayYear } from "../src/features/admin/operations/policy.js";
 
 function form(fields) {
   const data = new FormData();
@@ -65,4 +65,21 @@ test("운영 설정 저장은 계약에 맞게 요청하고 실패 메시지를 
     throw new Error("없는 기간");
   });
   assert.deepEqual(failed, { error: "없는 기간" });
+});
+
+
+test("공휴일 조회 연도는 서버와 같은 경계를 사용하고 잘못된 URL은 API에 전달하지 않는다", async () => {
+  for (const year of ["2000", "2100"]) assert.equal(validHolidayYear(year), true);
+  for (const year of ["1999", "2101", "2026.5", "2e3", "", "abc"]) {
+    assert.equal(validHolidayYear(year), false);
+    const calls = [];
+    const result = await loadSettings({ request: new Request("http://localhost/admin/settings?year=" + encodeURIComponent(year)) }, async (path) => {
+      calls.push(path);
+      return [];
+    });
+    assert.match(result.holidays.error, /2000~2100/);
+    assert.ok(validHolidayYear(result.year));
+    assert.equal(calls.some(path => path.includes("holidays")), false);
+    assert.equal(calls.length, 2);
+  }
 });
