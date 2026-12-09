@@ -110,6 +110,7 @@ curl -fsS https://<도메인>/api/home > /dev/null && echo OK
 ```
 
 - Nginx는 Docker 내부 DNS로 backend 주소를 10초마다 다시 찾으므로, backend만 새로 만들어져도 web을 재시작할 필요가 없습니다. 위 `curl`이 실패하면 `docker compose -f docker-compose.prod.yml restart web` 후 다시 확인하세요.
+- **Nginx 설정(`deploy/nginx/default.conf.template`)이 바뀐 배포**는 `docker compose -f docker-compose.prod.yml restart web`을 꼭 실행합니다. 설정 파일은 이미지가 아니라 서버 파일을 연결해 쓰므로 `--build`만으로는 web이 새 설정을 읽지 않을 수 있습니다. (변경 여부: `git diff <이전 커밋> --stat -- deploy/nginx`)
 - 관리자 세션이 서버 메모리에 있어 **재배포하면 관리자는 다시 로그인**해야 합니다. 운영 시간 외에 배포하세요.
 - DB 구조 변경은 Flyway 마이그레이션 파일(V3…)로 자동 적용됩니다.
 
