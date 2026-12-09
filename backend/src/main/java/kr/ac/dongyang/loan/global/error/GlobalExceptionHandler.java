@@ -81,7 +81,9 @@ public class GlobalExceptionHandler {
   @ExceptionHandler({DataIntegrityViolationException.class, ConcurrencyFailureException.class})
   ResponseEntity<ErrorResponse> handleConflict(DataAccessException e) {
     log.warn("데이터 제약 위반: {}", e.getMostSpecificCause().getMessage());
-    return respond(HttpStatus.CONFLICT, "다른 요청과 겹쳤습니다. 잠시 후 다시 시도해 주세요.");
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .body(
+            new ErrorResponse("다른 요청과 겹쳤습니다. 잠시 후 다시 시도해 주세요.", ErrorResponse.CONCURRENT_REQUEST));
   }
 
   @ExceptionHandler(Exception.class)

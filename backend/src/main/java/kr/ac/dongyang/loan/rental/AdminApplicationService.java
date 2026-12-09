@@ -99,12 +99,15 @@ public class AdminApplicationService {
   /**
    * 신청을 승인하고 대여 기록을 만듭니다.
    *
-   * <p>신청 → 학번 → 고유번호 순서로 행을 잠급니다. 두 관리자가 같은 신청이나 같은 고유번호를 동시에 승인하면 뒤에 온 쪽은 409를 받고, 트랜잭션이 통째로 되돌려져
-   * 아무것도 바뀌지 않습니다.
+   * <p>학번 → 신청 → 고유번호 순서로 행을 잠급니다. 학생 신청 접수(학번 → 대여·신청)와 같은 순서여서, 학생이 다시 신청하는 순간 승인해도 서로 기다리다 교착에
+   * 빠지지 않습니다. 두 관리자가 같은 신청이나 같은 고유번호를 동시에 승인하면 뒤에 온 쪽은 409를 받고, 트랜잭션이 통째로 되돌려져 아무것도 바뀌지 않습니다.
    */
   @Transactional
   public LoanResponse approve(Long id, ApproveRequest body, AdminPrincipal admin) {
     LocalDateTime now = now();
+    String studentNo =
+        requests.findStudentNoById(id).orElseThrow(() -> ApiException.notFound(NOT_FOUND));
+    Borrower borrower = borrowers.findForUpdate(studentNo).orElseThrow();
     RentalRequest request =
         requests.findForUpdate(id).orElseThrow(() -> ApiException.notFound(NOT_FOUND));
     if (!request.isPending()) {
@@ -139,8 +142,6 @@ public class AdminApplicationService {
             .orElseThrow(() -> ApiException.conflict("반납 기한을 정할 수 없습니다. 운영 설정을 확인해 주세요."));
 
     // 409: 학번 상태
-    String studentNo = request.getBorrower().getStudentNo();
-    Borrower borrower = borrowers.findForUpdate(studentNo).orElseThrow();
     if (borrower.isSuspended()) {
       throw ApiException.conflict("이용이 제한된 학번입니다.");
     }

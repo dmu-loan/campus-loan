@@ -17,27 +17,35 @@ public class AuthService {
 
   private final AdminAccountRepository accounts;
   private final PasswordEncoder passwordEncoder;
+  private final LoginAttemptLimiter attempts;
 
   /** 없는 아이디도 비밀번호 비교 시간을 같게 만들어, 응답 시간으로 아이디 존재 여부를 알 수 없게 합니다. */
   private final String dummyHash;
 
-  public AuthService(AdminAccountRepository accounts, PasswordEncoder passwordEncoder) {
+  public AuthService(
+      AdminAccountRepository accounts,
+      PasswordEncoder passwordEncoder,
+      LoginAttemptLimiter attempts) {
     this.accounts = accounts;
     this.passwordEncoder = passwordEncoder;
+    this.attempts = attempts;
     this.dummyHash = passwordEncoder.encode("dummy-password-for-timing");
   }
 
-  /** 아이디·비밀번호를 확인하고 세션에 저장할 로그인 정보를 돌려줍니다. 틀리면 401. */
+  /** 아이디·비밀번호를 확인하고 세션에 저장할 로그인 정보를 돌려줍니다. 틀리면 401, 너무 많이 틀렸으면 429. */
   @Transactional(readOnly = true)
   public LoginResult login(String username, String password) {
+    attempts.checkAllowed(username);
     Optional<AdminAccount> found = accounts.findByUsername(username);
     String hash = found.map(AdminAccount::getPasswordHash).orElse(dummyHash);
     boolean matches = passwordEncoder.matches(password, hash);
-    AdminAccount account =
-        found
-            .filter(a -> matches && a.canLogin())
-            .orElseThrow(() -> ApiException.unauthorized(LOGIN_FAILED));
-    return new LoginResult(toPrincipal(account), MeResponse.from(account));
+    Optional<AdminAccount> account = found.filter(a -> matches && a.canLogin());
+    if (account.isEmpty()) {
+      attempts.recordFailure(username);
+      throw ApiException.unauthorized(LOGIN_FAILED);
+    }
+    attempts.recordSuccess(username);
+    return new LoginResult(toPrincipal(account.get()), MeResponse.from(account.get()));
   }
 
   @Transactional(readOnly = true)

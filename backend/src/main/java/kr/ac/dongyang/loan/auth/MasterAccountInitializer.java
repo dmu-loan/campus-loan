@@ -1,5 +1,6 @@
 package kr.ac.dongyang.loan.auth;
 
+import java.util.UUID;
 import kr.ac.dongyang.loan.staff.AdminAccount;
 import kr.ac.dongyang.loan.staff.AdminAccountRepository;
 import kr.ac.dongyang.loan.staff.Role;
@@ -18,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <ul>
  *   <li>계정이 없으면 ADMIN_USERNAME·ADMIN_PASSWORD로 만듭니다. (임원과 연결되지 않은 계정)
  *   <li>있는데 비밀번호가 다르면 새 비밀번호로 바꿉니다. 비밀번호를 잊었을 때 .env를 고치고 재시작하면 됩니다.
+ *   <li>ADMIN_USERNAME을 바꿨으면 예전 아이디의 최고 관리자 계정을 해제합니다. 임원 관리 화면에 나오지 않는 계정이라 남겨 두면 예전 비밀번호로 계속 로그인할
+ *       수 있습니다.
  *   <li>ADMIN_PASSWORD가 없거나 규칙에 맞지 않으면 서버를 시작하지 않습니다.
  * </ul>
  */
@@ -58,6 +61,7 @@ public class MasterAccountInitializer implements ApplicationRunner {
     }
 
     accounts.findByUsername(username).ifPresentOrElse(this::syncPassword, this::createMaster);
+    revokeFormerMasters();
   }
 
   private void createMaster() {
@@ -73,6 +77,17 @@ public class MasterAccountInitializer implements ApplicationRunner {
     if (!passwordEncoder.matches(password, account.getPasswordHash())) {
       account.changePassword(passwordEncoder.encode(password));
       log.info("최고 관리자 계정({})의 비밀번호를 ADMIN_PASSWORD로 바꿨습니다.", username);
+    }
+  }
+
+  private void revokeFormerMasters() {
+    for (AdminAccount account : accounts.findByStaffIsNull()) {
+      if (account.isRevoked() || account.getUsername().equalsIgnoreCase(username)) {
+        continue;
+      }
+      String former = account.getUsername();
+      account.revoke(passwordEncoder.encode(UUID.randomUUID().toString()));
+      log.warn("ADMIN_USERNAME이 바뀌어 예전 최고 관리자 계정({})을 해제했습니다.", former);
     }
   }
 }

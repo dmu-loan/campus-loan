@@ -39,13 +39,15 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Google Sheets 당직표를 읽어 오늘 당직 연락처와 월별 당직표를 만듭니다.
  *
- * <p>시트는 app_setting.duty_sheet_id, 없으면 .env의 SHEETS_ID를 씁니다. 같은 시트·같은 달은 1분 동안 캐시합니다.
+ * <p>시트는 app_setting.duty_sheet_id, 없으면 .env의 SHEETS_ID를 씁니다. 같은 시트·같은 달은 1분 동안 캐시하고, 읽지 못했으면 그 결과도
+ * 30초 동안 기억해 요청마다 Google 응답(최대 7초)을 기다리지 않게 합니다.
  */
 @Service
 public class DutyService {
 
   private static final Logger log = LoggerFactory.getLogger(DutyService.class);
   private static final Duration CACHE_TTL = Duration.ofMinutes(1);
+  private static final Duration FAILURE_TTL = Duration.ofSeconds(30);
   private static final Pattern SHEET_INPUT =
       Pattern.compile(
           "(?:https://docs\\.google\\.com/spreadsheets/d/)?([A-Za-z0-9_-]{20,128})(?:[/?#][^\\s]*)?");
@@ -192,12 +194,20 @@ public class DutyService {
     Cached cached = cache.get(key);
     Instant now = Instant.now();
     if (cached != null && now.isBefore(cached.expiresAt())) {
+      if (cached.failure() != null) {
+        throw cached.failure();
+      }
       return cached.days();
     }
-    String csv = fetcher.fetchCsv(sheetId, tabName(month));
-    Optional<Map<LocalDate, List<Slot>>> days = DutySheetParser.parse(CsvReader.read(csv), month);
-    cache.put(key, new Cached(now.plus(CACHE_TTL), days));
-    return days;
+    try {
+      String csv = fetcher.fetchCsv(sheetId, tabName(month));
+      Optional<Map<LocalDate, List<Slot>>> days = DutySheetParser.parse(CsvReader.read(csv), month);
+      cache.put(key, new Cached(now.plus(CACHE_TTL), days, null));
+      return days;
+    } catch (SheetUnavailableException | InvalidDutySheetException e) {
+      cache.put(key, new Cached(now.plus(FAILURE_TTL), Optional.empty(), e));
+      throw e;
+    }
   }
 
   private Map<String, Staff> activeStaffByName() {
@@ -223,5 +233,7 @@ public class DutyService {
     return month.getMonthValue() + "월";
   }
 
-  private record Cached(Instant expiresAt, Optional<Map<LocalDate, List<Slot>>> days) {}
+  /** 읽기에 성공했으면 days, 실패했으면 failure(같은 예외를 다시 던짐) */
+  private record Cached(
+      Instant expiresAt, Optional<Map<LocalDate, List<Slot>>> days, RuntimeException failure) {}
 }

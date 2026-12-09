@@ -104,7 +104,7 @@ public class AdminLoanService {
   @Transactional
   public LoanResponse giveBack(Long id, SettlementRequest body, AdminPrincipal admin) {
     LocalDateTime now = now();
-    Loan loan = lock(id);
+    Loan loan = lockWithBorrower(id);
     if (loan.isReturned()) {
       throw ApiException.conflict("이미 반납된 대여입니다.");
     }
@@ -134,7 +134,7 @@ public class AdminLoanService {
   /** 지각 판정 정정. 연체 횟수를 1 늘리거나 줄이고, 이용 제한 이력에 LATE_FIX로 남깁니다. */
   @Transactional
   public LoanResponse fixLate(Long id, LateFixRequest body, AdminPrincipal admin) {
-    Loan loan = lock(id);
+    Loan loan = lockWithBorrower(id);
     if (!loan.isReturned()) {
       throw ApiException.conflict("반납 전인 대여는 지각 판정을 바꿀 수 없습니다.");
     }
@@ -167,6 +167,18 @@ public class AdminLoanService {
 
   private Loan lock(Long id) {
     return loans.findForUpdate(id).orElseThrow(() -> ApiException.notFound(NOT_FOUND));
+  }
+
+  /**
+   * 연체 횟수를 바꿀 수 있는 작업은 학번 → 대여 순서로 잠급니다.
+   *
+   * <p>학생 신청 접수(학번 → 대여·신청)와 순서가 같아야, 같은 학번이 신청하는 순간 반납·정정해도 서로 기다리다 교착에 빠지지 않습니다.
+   */
+  private Loan lockWithBorrower(Long id) {
+    String studentNo =
+        loans.findStudentNoById(id).orElseThrow(() -> ApiException.notFound(NOT_FOUND));
+    borrowers.findForUpdate(studentNo).orElseThrow();
+    return lock(id);
   }
 
   private static String studentNo(Loan loan) {
