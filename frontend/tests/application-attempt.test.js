@@ -39,6 +39,19 @@ test("서버 확정 오류와 접수 불확실 오류를 구분한다", () => {
   for (const status of [undefined, 401, 403, 408, 429, 500, 503]) {
     assert.equal(isUncertainApplicationError({ status }), true);
   }
+  // 동시 요청과 겹친 409는 같은 토큰이 이미 접수됐을 수 있다.
+  assert.equal(isUncertainApplicationError({ status: 409, code: "CONCURRENT_REQUEST" }), true);
+});
+
+test("API 오류의 code를 오류 객체에 담는다", async (t) => {
+  globalThis.window = { location: { origin: "https://campus.example" } };
+  globalThis.document = { cookie: "XSRF-TOKEN=test" };
+  t.after(() => { delete globalThis.window; delete globalThis.document; });
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ message: "다른 요청과 겹쳤습니다.", code: "CONCURRENT_REQUEST" }, { status: 409 }));
+  const first = prepareApplicationAttempt(form, item, home, null, () => "token-1").attempt;
+  await assert.rejects(submitApplication(first.payload), (error) =>
+    error.status === 409 && error.code === "CONCURRENT_REQUEST" && isUncertainApplicationError(error));
 });
 
 import { submitApplication, validateApplicationResponse } from "../src/features/student/application/submitApplication.js";
