@@ -1,5 +1,6 @@
 package kr.ac.dongyang.loan;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -45,6 +46,7 @@ class DutyApiTests extends AdminApiTestSupport {
   void setUp() {
     clock.set(LocalDateTime.of(2026, 11, 2, 10, 0)); // 월요일
     sheets.tabs.clear();
+    sheets.calls.clear();
     sheets.tabs.put(SHEET_ID + "|11월", NOVEMBER);
     b = staffRepository.save(new Staff("담당 임원B", null, "01022223333"));
   }
@@ -103,6 +105,22 @@ class DutyApiTests extends AdminApiTestSupport {
     mvc.perform(MockMvcRequestBuilders.get("/api/duty/today"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.slots.length()").value(0));
+  }
+
+  @Test
+  void 시트를_읽지_못했으면_잠시_다시_요청하지_않는다() throws Exception {
+    // 실패 결과도 시트별로 잠시 캐시하므로, 다른 테스트와 겹치지 않게 별도 시트를 씁니다.
+    String unreadable = "1UnreadableSheetCachedFailure0000000";
+    settings.put(AppSetting.DUTY_SHEET_ID, unreadable);
+
+    for (int i = 0; i < 3; i++) {
+      mvc.perform(MockMvcRequestBuilders.get("/api/duty/today"))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.slots.length()").value(0));
+    }
+    getJson("/api/admin/duty").andExpect(status().isConflict());
+
+    assertThat(sheets.calls.get(unreadable)).isEqualTo(1);
   }
 
   @Test
@@ -179,9 +197,11 @@ class DutyApiTests extends AdminApiTestSupport {
   /** 시트 ID|탭 이름 → CSV. 없는 시트는 읽을 수 없음, 없는 탭은 첫 탭(11월)을 돌려줌 (Google과 같음) */
   static class FakeSheetFetcher implements DutySheetFetcher {
     final Map<String, String> tabs = new HashMap<>();
+    final Map<String, Integer> calls = new HashMap<>();
 
     @Override
     public String fetchCsv(String sheetId, String tab) {
+      calls.merge(sheetId, 1, Integer::sum);
       String csv = tabs.get(sheetId + "|" + tab);
       if (csv != null) {
         return csv;

@@ -34,7 +34,10 @@ export function prepareApplicationAttempt(
 
 // No response, server failure or a pre-processing rejection is not proof that
 // an earlier request failed. Keep its token until a definitive result arrives.
+// A 409 from overlapping requests is not a business rule rejection either:
+// the same token may already have been accepted by the request it overlapped.
 export function isUncertainApplicationError(error) {
+  if (error?.code === "CONCURRENT_REQUEST") return true;
   const status = error?.status;
   return ![400, 404, 409, 422].includes(status);
 }

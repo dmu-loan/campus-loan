@@ -28,6 +28,10 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
   @Query("select l from Loan l where l.id = :id")
   Optional<Loan> findForUpdate(Long id);
 
+  /** 대여 행을 잠그기 전에 학번 행을 먼저 잠그려고, 대여를 잠그지 않고 학번만 읽습니다. */
+  @Query("select l.request.borrower.studentNo from Loan l where l.id = :id")
+  Optional<String> findStudentNoById(Long id);
+
   /** 승인 시각이 [from, to) 안인 대여, 최근 승인 순 (신청·품목·담당 임원을 함께 읽음) */
   @Query(
       "select l from Loan l join fetch l.request r join fetch r.item join fetch l.staff"

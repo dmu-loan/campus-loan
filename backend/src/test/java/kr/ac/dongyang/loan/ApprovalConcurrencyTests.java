@@ -21,6 +21,7 @@ import kr.ac.dongyang.loan.item.Unit;
 import kr.ac.dongyang.loan.item.UnitRepository;
 import kr.ac.dongyang.loan.rental.AdminApplicationController;
 import kr.ac.dongyang.loan.rental.ApplicationController;
+import kr.ac.dongyang.loan.rental.ApplicationService;
 import kr.ac.dongyang.loan.rental.dto.ApplicationRequest;
 import kr.ac.dongyang.loan.rental.dto.ApproveRequest;
 import kr.ac.dongyang.loan.rental.dto.LoanResponse;
@@ -50,6 +51,7 @@ class ApprovalConcurrencyTests {
   private static final AdminPrincipal ADMIN = new AdminPrincipal(-1L, ACTOR, Role.ADMIN, "test");
 
   @Autowired ApplicationController applications;
+  @Autowired ApplicationService applicationService;
   @Autowired AdminApplicationController approvals;
   @Autowired MutableClock clock;
   @Autowired ItemRepository itemRepository;
@@ -131,6 +133,35 @@ class ApprovalConcurrencyTests {
     assertAllocationsAndSideEffects(1);
   }
 
+  @Test
+  void 학생이_다시_신청하는_순간_승인해도_교착_없이_처리된다() throws Exception {
+    // 승인(신청 → 학번)과 신청(학번 → 신청)의 잠금 순서가 엇갈리면 교착이 생겨 한쪽 트랜잭션이 실패합니다.
+    // 순서가 맞으면 승인은 늘 성공하고, 재신청은 누가 먼저 학번을 잠갔는지에 따라 대기 신청 또는 미반납으로 409를 받습니다.
+    // 컨트롤러는 교착을 재시도로 감추므로 재신청은 서비스를 바로 부릅니다.
+    int rounds = 8;
+    for (int i = 0; i < rounds; i++) {
+      String studentNo = STUDENT_PREFIX + i;
+      Long unitId = unitRepository.save(new Unit(item, item.getId() + "-" + i)).getId();
+      Long requestId = apply(studentNo);
+
+      List<Object> results =
+          runTogether(
+              List.of(
+                  () -> approvals.approve(requestId, approve(unitId), ADMIN),
+                  () -> applicationService.apply(request(studentNo))));
+
+      assertThat(results.get(0)).as("%d회차 승인", i).isInstanceOf(LoanResponse.class);
+      assertThat(results.get(1))
+          .as("%d회차 재신청", i)
+          .isInstanceOfSatisfying(
+              ApiException.class,
+              e ->
+                  assertThat(e.getMessage())
+                      .isIn("승인 대기 중인 신청이 있어 새로 신청할 수 없습니다.", "반납하지 않은 물품이 있어 신청할 수 없습니다."));
+    }
+    assertAllocationsAndSideEffects(rounds);
+  }
+
   private void assertOneWinnerOthersConflict(List<Object> results) {
     assertThat(results).filteredOn(LoanResponse.class::isInstance).hasSize(1);
     assertThat(results)
@@ -189,18 +220,19 @@ class ApprovalConcurrencyTests {
   }
 
   private Long apply(String studentNo) {
-    return applications
-        .apply(
-            new ApplicationRequest(
-                UUID.randomUUID().toString(),
-                "컴퓨터공학부",
-                "웹응용소프트웨어공학과",
-                studentNo,
-                "홍길동",
-                "01012345678",
-                item.getId(),
-                true))
-        .id();
+    return applications.apply(request(studentNo)).id();
+  }
+
+  private ApplicationRequest request(String studentNo) {
+    return new ApplicationRequest(
+        UUID.randomUUID().toString(),
+        "컴퓨터공학부",
+        "웹응용소프트웨어공학과",
+        studentNo,
+        "홍길동",
+        "01012345678",
+        item.getId(),
+        true);
   }
 
   private ApproveRequest approve(Long unitId) {

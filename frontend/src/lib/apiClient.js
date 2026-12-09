@@ -37,6 +37,7 @@ export async function apiClient(path, options = {}) {
       body?.message || "요청에 실패했습니다 (" + response.status + ").",
     );
     error.status = response.status;
+    error.code = body?.code;
     if (
       response.status === 401 &&
       url.pathname.startsWith("/api/admin/") &&

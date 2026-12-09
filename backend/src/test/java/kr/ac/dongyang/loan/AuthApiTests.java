@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
+import kr.ac.dongyang.loan.auth.MasterAccountInitializer;
 import kr.ac.dongyang.loan.staff.AdminAccount;
 import kr.ac.dongyang.loan.staff.AdminAccountRepository;
 import kr.ac.dongyang.loan.staff.Role;
@@ -44,6 +45,7 @@ class AuthApiTests {
   @Autowired StaffRepository staffRepository;
   @Autowired PasswordEncoder passwordEncoder;
   @Autowired EntityManager em;
+  @Autowired MasterAccountInitializer masterInitializer;
 
   @Test
   void 서버_시작_시_최고_관리자_계정이_만들어진다() {
@@ -53,6 +55,22 @@ class AuthApiTests {
     assertThat(master.getStaff()).isNull();
     assertThat(master.getPasswordHash()).startsWith("{bcrypt}");
     assertThat(passwordEncoder.matches(MASTER_PASSWORD, master.getPasswordHash())).isTrue();
+  }
+
+  @Test
+  void ADMIN_USERNAME을_바꾸고_재시작하면_예전_최고_관리자_계정은_로그인할_수_없다() throws Exception {
+    // 예전 ADMIN_USERNAME으로 만들어진 계정 (임원과 연결되지 않음)
+    accountRepository.save(
+        new AdminAccount(null, "oldmaster", passwordEncoder.encode("old-password"), Role.MASTER));
+
+    masterInitializer.run(null);
+
+    assertThat(accountRepository.findByUsername("oldmaster")).isEmpty();
+    mvc.perform(
+            withCsrf(post("/api/auth/login"), csrfCookie())
+                .content(loginJson("oldmaster", "old-password")))
+        .andExpect(status().isUnauthorized());
+    login(MASTER_USERNAME, MASTER_PASSWORD);
   }
 
   @Test
@@ -108,6 +126,25 @@ class AuthApiTests {
             withCsrf(post("/api/auth/login"), csrf)
                 .content(loginJson("nobody", "whatever-password")))
         .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void 비밀번호를_10번_틀리면_맞는_비밀번호로도_잠시_로그인할_수_없다() throws Exception {
+    createAdmin("brute1", "right-password");
+    Cookie csrf = csrfCookie();
+    for (int i = 0; i < 10; i++) {
+      mvc.perform(
+              withCsrf(post("/api/auth/login"), csrf).content(loginJson("brute1", "wrong-" + i)))
+          .andExpect(status().isUnauthorized());
+    }
+
+    // 아이디 대소문자만 바꿔도 같은 계정으로 셉니다.
+    mvc.perform(
+            withCsrf(post("/api/auth/login"), csrf).content(loginJson("BRUTE1", "right-password")))
+        .andExpect(status().isTooManyRequests())
+        .andExpect(jsonPath("$.message").value("로그인 시도가 너무 많습니다. 15분 뒤 다시 시도해 주세요."));
+    // 다른 아이디는 영향받지 않습니다.
+    login(MASTER_USERNAME, MASTER_PASSWORD);
   }
 
   @Test

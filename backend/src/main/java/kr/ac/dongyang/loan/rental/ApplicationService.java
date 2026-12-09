@@ -95,6 +95,7 @@ public class ApplicationService {
 
     // 409: 학번 상태
     // 학번 행을 잠가 같은 학번이 여러 기기에서 동시에 신청해도 한 건만 접수합니다.
+    // 승인·반납·지각 정정도 학번 행을 먼저 잠근 뒤 신청·대여를 잠가, 서로 기다리다 교착에 빠지지 않습니다.
     // 처음 신청하는 학번이 동시에 들어오면 학번 행 저장이 겹쳐 실패하고, 컨트롤러가 한 번 더 시도합니다.
     Optional<Borrower> found = borrowers.findForUpdate(body.studentNo());
     if (found.isPresent()) {

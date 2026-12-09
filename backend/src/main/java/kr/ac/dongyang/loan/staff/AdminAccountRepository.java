@@ -16,6 +16,9 @@ public interface AdminAccountRepository extends JpaRepository<AdminAccount, Long
 
   Optional<AdminAccount> findByStaffId(Long staffId);
 
+  /** 임원과 연결되지 않은 계정. 서버 시작 시 만드는 최고 관리자 계정만 이렇게 만들어집니다. */
+  List<AdminAccount> findByStaffIsNull();
+
   List<AdminAccount> findByStaffIdIn(Collection<Long> staffIds);
 
   /**

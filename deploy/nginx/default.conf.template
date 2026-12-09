@@ -12,6 +12,10 @@ map $uri $safe_path {
 log_format safe '$remote_addr [$time_local] "$request_method $safe_path $server_protocol" '
                 '$status $body_bytes_sent $request_time "$http_user_agent"';
 
+# 관리자 로그인은 IP마다 1분에 10번까지 받는다(순간적으로 5번 더 허용). 비밀번호 대입을 늦춘다.
+# 여러 IP로 나눠 시도하는 경우는 백엔드가 아이디별로 막는다(LoginAttemptLimiter).
+limit_req_zone $binary_remote_addr zone=login:1m rate=10r/m;
+
 # HTTP: 인증서 발급·갱신 확인만 처리하고 나머지는 HTTPS로 보낸다.
 server {
     listen 80;
@@ -59,6 +63,24 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_read_timeout 30s;
+    }
+
+    location = /api/auth/login {
+        limit_req zone=login burst=5 nodelay;
+        limit_req_status 429;
+        error_page 429 = @login_limited;
+        proxy_pass $backend_upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
+    }
+
+    # 화면이 다른 API 오류처럼 message를 보여 주도록 JSON으로 답한다.
+    location @login_limited {
+        default_type "application/json; charset=utf-8";
+        return 429 '{"message":"로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요."}';
     }
 
     # 오류 로그는 요청 주소 전체를 남기므로, 학번이 경로에 들어가는 이용자 API는
